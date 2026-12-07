@@ -15,6 +15,48 @@ document.addEventListener('keydown', event => {
   }
 });
 
+const film = document.querySelector('#fes-film');
+const filmToggle = document.querySelector('#film-toggle');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let wantsPlayback = !reducedMotion.matches;
+let filmVisible = true;
+
+function syncFilm() {
+  if (wantsPlayback && filmVisible && !document.hidden) {
+    film.play().catch(() => {
+      if (film.paused) updateFilmToggle();
+    });
+  } else {
+    film.pause();
+  }
+}
+
+function updateFilmToggle() {
+  filmToggle.textContent = film.paused ? 'Play film' : 'Pause film';
+}
+
+filmToggle.hidden = false;
+filmToggle.addEventListener('click', () => {
+  wantsPlayback = film.paused;
+  syncFilm();
+});
+film.addEventListener('playing', updateFilmToggle);
+film.addEventListener('pause', updateFilmToggle);
+document.addEventListener('visibilitychange', syncFilm);
+reducedMotion.addEventListener('change', event => {
+  wantsPlayback = !event.matches;
+  syncFilm();
+});
+
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    filmVisible = entry.isIntersecting;
+    syncFilm();
+  }, { threshold: 0.15 }).observe(film);
+} else {
+  syncFilm();
+}
+
 const observer = matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window
   ? new IntersectionObserver(entries => {
     for (const entry of entries) {

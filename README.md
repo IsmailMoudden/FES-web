@@ -15,3 +15,4 @@ Ouvrir `http://localhost:3000/`. Pour déployer, servir le contenu du dépôt co
 - La photographie d’architecture de la section contact provient d’[Unsplash](https://images.unsplash.com/photo-1486406146926-c627a92ad1ab).
 - Les textes de présentation ont été réécrits en anglais, comme sur le site de départ.
 - Les polices DM Sans et Barlow Semi Condensed sont hébergées localement. Leurs licences SIL Open Font License sont dans `fonts/`.
+- Le montage silencieux de l’accueil est composé de trois photos du site FES. Il propose une commande lecture/pause et respecte la préférence de réduction des animations au chargement.
