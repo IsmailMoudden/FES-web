@@ -1,0 +1,170 @@
+{
+  "activities": [
+    {
+      "title": "Women in Finance Roundtable",
+      "description": "An engaging event held at EPFL featuring a panel of women sharing their professional insights and experiences within the energy/finance industry.",
+      "tag": "Professional",
+      "image": "media/event-01.webp"
+    },
+    {
+      "title": "Syz Bank Visit",
+      "description": "An exclusive tour of the trading floor followed by in-depth discussions with senior leaders in wealth management, risk management, and beyond.",
+      "tag": "Professional",
+      "image": "media/event-02.webp"
+    },
+    {
+      "title": "Mercuria Structured Products Workshop",
+      "description": "A technical deep-dive with Mercuria experts focused on structured products in commodity markets and their real-world trading applications.",
+      "tag": "Workshop",
+      "image": "media/event-03.webp"
+    },
+    {
+      "title": "After-Work at Refuge de Saint-Sulpice",
+      "description": "A relaxed evening gathering at the Refuge de Saint-Sulpice, bringing the MFE community together for drinks and conversation in a scenic setting.",
+      "tag": "Social",
+      "image": "media/event-04.webp"
+    },
+    {
+      "title": "Gunvor Group Visit",
+      "description": "A splendid deep dive into energy trading via Game Theory games. We gained expert insights into jet fuel markets and weather derivatives in a truly immersive setting.",
+      "tag": "Professional",
+      "image": "media/event-05.webp"
+    },
+    {
+      "title": "Semester Kick-off Drinks at Les Arches",
+      "description": "A social gathering to welcome students to the new semester and strengthen the MFE community.",
+      "tag": "Social",
+      "image": "media/event-06.webp"
+    },
+    {
+      "title": "ML in Commodities Conference",
+      "description": "An insightful session with Regis Moneret on the real-world applications of machine learning in trading markets.",
+      "tag": "Education",
+      "image": "media/event-07.webp"
+    },
+    {
+      "title": "FES Christmas Party: Casino Night",
+      "description": "Our flagship end-of-year gala featuring roulette, blackjack, and a dynamic 'stock market' bar.",
+      "tag": "Events",
+      "image": "media/event-08.webp"
+    },
+    {
+      "title": "Drinks Again!",
+      "description": "A recurring networking event designed to bring MFE and MTE students together in a relaxed atmosphere.",
+      "tag": "Social",
+      "image": "media/event-09.webp"
+    },
+    {
+      "title": "Mercuria Workshop",
+      "description": "A professional deep-dive into the energy trading industry led by experts from Mercuria.",
+      "tag": "Workshop",
+      "image": "media/event-10.webp"
+    },
+    {
+      "title": "Leonteq Workshop",
+      "description": "An educational session focusing on structured investment products and quantitative finance strategies.",
+      "tag": "Professional",
+      "image": "media/event-11.webp"
+    }
+  ],
+  "team": [
+    {
+      "name": "Yasmin Chaqor",
+      "role": "President",
+      "initials": "YC",
+      "image": "media/team-01.webp",
+      "linkedin": "https://www.linkedin.com/in/yasmin-chaqor/"
+    },
+    {
+      "name": "Victoria Nene",
+      "role": "Vice President",
+      "initials": "VC",
+      "image": "media/team-02.webp",
+      "linkedin": "https://www.linkedin.com/in/victoria-nene-3a360b267/"
+    },
+    {
+      "name": "Erwan Fallet",
+      "role": "Treasurer",
+      "initials": "EF",
+      "image": "media/team-03.webp",
+      "linkedin": "https://www.linkedin.com/in/erwanfallet/"
+    },
+    {
+      "name": "Anaki Oviedo Pinto",
+      "role": "Head of Communications",
+      "initials": "AOP",
+      "image": "media/team-04.webp",
+      "linkedin": "https://www.linkedin.com/in/anaki-léa-oviedo-pinto-4386a1249/"
+    },
+    {
+      "name": "Daniil Dubinin",
+      "role": "Head of Academic Events",
+      "initials": "DD",
+      "image": "media/team-05.webp",
+      "linkedin": "https://www.linkedin.com/in/daniildubinin/"
+    },
+    {
+      "name": "Enzo Cassini-Peloux",
+      "role": "Head of Academic Events",
+      "initials": "ECP",
+      "image": "media/team-06.webp",
+      "linkedin": "https://www.linkedin.com/in/enzo-cassini-peloux-528629346/"
+    },
+    {
+      "name": "Léonard Rambeau",
+      "role": "Head of Non-Academic Events",
+      "initials": "LR",
+      "image": "media/team-07.webp",
+      "linkedin": "https://www.linkedin.com/in/leonard-rambeau/"
+    },
+    {
+      "name": "Nathan Jamier",
+      "role": "Head of Partnerships",
+      "initials": "NJ",
+      "image": "media/team-08.webp",
+      "linkedin": "https://www.linkedin.com/in/nathan-jamier-300285238/"
+    },
+    {
+      "name": "Edoardo Maserati",
+      "role": "Head of Partnerships",
+      "initials": "EM",
+      "image": "media/team-09.webp",
+      "linkedin": "https://www.linkedin.com/in/edoardo-maserati-a34473266/"
+    }
+  ],
+  "alumni": [
+    {
+      "name": "Colla Rensch",
+      "years": "Grad 2013",
+      "role": "Head of alternatives funds & Quant research, Syz Group",
+      "linkedin": "https://www.linkedin.com/in/collarensch/"
+    },
+    {
+      "name": "Selim Adyel",
+      "years": "Grad 2015",
+      "role": "Atlas Quant CEO",
+      "linkedin": "https://www.linkedin.com/in/selimadyel/details/education/"
+    },
+    {
+      "name": "Elliott Barchilon",
+      "years": "Grad 2015",
+      "role": "Biofuel Trader"
+    },
+    {
+      "name": "Jan Sedlak",
+      "role": "Quant Dev/FX Derivatives Principal trading, UBS"
+    },
+    {
+      "name": "Lucas Buenahora",
+      "years": "Grad 2017",
+      "role": "Quantitative analyst, Julius Baer",
+      "linkedin": "https://www.linkedin.com/in/lucas-buenahora-granados-/"
+    },
+    {
+      "name": "Edoardo Gabbrielli",
+      "years": "Grad 2023",
+      "role": "Risk Analyst, Millenium",
+      "linkedin": "https://www.linkedin.com/in/ing-fin-edoardo-gabbrielli-518711210/"
+    }
+  ]
+}
