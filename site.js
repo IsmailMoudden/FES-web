@@ -15,62 +15,52 @@ document.addEventListener('keydown', event => {
   }
 });
 
-const film = document.querySelector('#fes-film');
-const filmToggle = document.querySelector('#film-toggle');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let wantsPlayback = !reducedMotion.matches;
-let filmVisible = true;
+const layers = Array.from(document.querySelectorAll('[data-depth]'), container => ({
+  container,
+  image: container.querySelector('img'),
+  depth: Number(container.dataset.depth)
+}));
+let frame = 0;
 
-function syncFilm() {
-  if (wantsPlayback && filmVisible && !document.hidden) {
-    film.play().catch(() => {
-      if (film.paused) updateFilmToggle();
-    });
+function movePhotographs() {
+  frame = 0;
+  const viewport = document.documentElement.clientHeight;
+  const offsets = layers.map(({ container, depth }) => {
+    const { top, bottom, height } = container.getBoundingClientRect();
+    if (bottom < 0 || top > viewport) return null;
+    const overscan = parseFloat(getComputedStyle(container).getPropertyValue('--overscan'));
+    const offset = (viewport / 2 - top - height / 2) * depth;
+    return Math.max(-overscan, Math.min(overscan, offset));
+  });
+  layers.forEach(({ image }, index) => {
+    if (offsets[index] !== null) image.style.setProperty('--offset', `${offsets[index].toFixed(1)}px`);
+  });
+}
+
+function queueParallax() {
+  if (!frame) frame = requestAnimationFrame(movePhotographs);
+}
+
+function configureParallax() {
+  if (reducedMotion.matches) {
+    window.removeEventListener('scroll', queueParallax);
+    window.removeEventListener('resize', queueParallax);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const { image } of layers) image.style.removeProperty('--offset');
   } else {
-    film.pause();
+    window.addEventListener('scroll', queueParallax, { passive: true });
+    window.addEventListener('resize', queueParallax);
+    queueParallax();
   }
 }
 
-function updateFilmToggle() {
-  filmToggle.textContent = film.paused ? 'Play film' : 'Pause film';
-}
-
-filmToggle.hidden = false;
-filmToggle.addEventListener('click', () => {
-  wantsPlayback = film.paused;
-  syncFilm();
+configureParallax();
+reducedMotion.addEventListener('change', configureParallax);
+document.fonts.ready.then(() => {
+  if (!reducedMotion.matches) queueParallax();
 });
-film.addEventListener('playing', updateFilmToggle);
-film.addEventListener('pause', updateFilmToggle);
-document.addEventListener('visibilitychange', syncFilm);
-reducedMotion.addEventListener('change', event => {
-  wantsPlayback = !event.matches;
-  syncFilm();
-});
-
-if ('IntersectionObserver' in window) {
-  new IntersectionObserver(([entry]) => {
-    filmVisible = entry.isIntersecting;
-    syncFilm();
-  }, { threshold: 0.15 }).observe(film);
-} else {
-  syncFilm();
-}
-
-const observer = matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window
-  ? new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add('revealed');
-      observer.unobserve(entry.target);
-    }
-  }, { threshold: 0.12 })
-  : null;
-
-if (observer) {
-  document.documentElement.classList.add('motion');
-  document.querySelectorAll('[data-reveal]').forEach(section => observer.observe(section));
-}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -88,23 +78,61 @@ function photo(src, className) {
   return image;
 }
 
-function profileLink(person, className, text) {
-  const link = element('a', className, text);
-  link.href = person.linkedin;
-  link.setAttribute('aria-label', `${person.name} on LinkedIn`);
-  return link;
+function personInfo(person) {
+  const info = element('div', 'person-info');
+  const name = element('h3', '');
+  if (person.linkedin) {
+    const link = element('a', 'profile-link', person.name);
+    const arrow = element('span', '', '↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    link.href = person.linkedin;
+    link.setAttribute('aria-label', `${person.name} on LinkedIn`);
+    link.append(arrow);
+    name.append(link);
+  } else {
+    name.textContent = person.name;
+  }
+  info.append(name, element('p', '', person.role));
+  return info;
 }
 
 const activityList = document.querySelector('#activity-list');
+const archiveFigure = document.querySelector('#archive-figure');
+const archivePhoto = document.querySelector('#archive-photo');
 const teamList = document.querySelector('#team-list');
 const alumniList = document.querySelector('#alumni-list');
 const filters = [...document.querySelectorAll('[data-filter]')];
 const toggle = document.querySelector('#activity-toggle');
 const status = document.querySelector('#activity-status');
 const categories = { Professional: 'industry', Workshop: 'learning', Education: 'learning', Social: 'social', Events: 'social' };
-const pageSize = 3;
+const pageSize = 4;
 let filter = 'all';
 let expanded = false;
+let selected = null;
+let photoTransition;
+
+function showEventPhoto(activity) {
+  if (!activity || archivePhoto.getAttribute('src') === activity.image) return;
+  archiveFigure.hidden = false;
+  archivePhoto.src = activity.image;
+  archivePhoto.alt = activity.title;
+  photoTransition?.cancel();
+  if (reducedMotion.matches) return;
+  const src = activity.image;
+  archivePhoto.decode().then(() => {
+    if (archivePhoto.getAttribute('src') !== src || reducedMotion.matches) return;
+    photoTransition = archivePhoto.animate(
+      [{ opacity: .35, transform: 'scale(1.035)' }, { opacity: 1, transform: 'none' }],
+      { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' }
+    );
+  }).catch(() => {});
+}
+
+function updateEvent(row, open) {
+  row.button.setAttribute('aria-expanded', String(open));
+  row.symbol.textContent = open ? '−' : '+';
+  row.details.hidden = !open;
+}
 
 try {
   const response = await fetch(new URL('./content.json', import.meta.url));
@@ -114,63 +142,74 @@ try {
   function renderActivities() {
     const matching = content.activities.filter(activity => filter === 'all' || categories[activity.tag] === filter);
     const visible = expanded ? matching : matching.slice(0, pageSize);
-    activityList.classList.toggle('is-filtering', activityList.children.length > 0);
-    activityList.replaceChildren(...visible.map((activity, index) => {
-      const card = element('article', 'event-card');
-      card.style.setProperty('--reveal-delay', `${(index % 3) * 55}ms`);
-      const body = element('div', 'event-body');
-      body.append(element('p', 'eyebrow event-tag', activity.tag), element('h3', '', activity.title), element('p', '', activity.description));
-      card.append(photo(activity.image, 'event-photo'), body);
-      return card;
-    }));
-    if (observer && !activityList.classList.contains('is-filtering')) {
-      for (const card of activityList.children) {
-        card.dataset.reveal = '';
-        observer.observe(card);
-      }
+    if (!visible.includes(selected)) selected = visible[0];
+    const rows = visible.map((activity, index) => {
+      const entry = element('article', 'event-entry');
+      const title = element('h3', 'event-heading');
+      const button = element('button', 'event-trigger', activity.title);
+      const symbol = element('span', 'event-symbol');
+      const details = element('div', 'event-body');
+      symbol.setAttribute('aria-hidden', 'true');
+      details.id = `event-detail-${index}`;
+      button.type = 'button';
+      button.setAttribute('aria-controls', details.id);
+      button.append(symbol);
+      title.append(button);
+      details.append(element('p', '', activity.description), photo(activity.image, 'event-photo'));
+      entry.append(title, details);
+      return { activity, entry, button, symbol, details };
+    });
+
+    for (const row of rows) {
+      updateEvent(row, row.activity === selected);
+      row.button.addEventListener('click', () => {
+        selected = selected === row.activity ? null : row.activity;
+        for (const candidate of rows) updateEvent(candidate, candidate.activity === selected);
+        showEventPhoto(selected);
+      });
     }
+
+    activityList.replaceChildren(...rows.map(({ entry }) => entry));
+    showEventPhoto(selected);
     toggle.hidden = matching.length <= pageSize;
     toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.replaceChildren(document.createTextNode(expanded ? 'Show fewer activities ' : 'See all past activities '), element('span', '', expanded ? '↑' : '↓'));
-    toggle.lastElementChild.setAttribute('aria-hidden', 'true');
-    status.textContent = `Showing ${visible.length} of ${matching.length} activities.`;
+    const arrow = element('span', '', expanded ? '↑' : '↓');
+    arrow.setAttribute('aria-hidden', 'true');
+    toggle.replaceChildren(document.createTextNode(expanded ? 'Show fewer events' : 'See all past events'), arrow);
+    status.textContent = `Showing ${visible.length} of ${matching.length} past events.`;
   }
 
   for (const button of filters) {
     button.addEventListener('click', () => {
       filter = button.dataset.filter;
       expanded = false;
+      selected = null;
       for (const option of filters) option.setAttribute('aria-pressed', String(option === button));
       renderActivities();
     });
   }
+
   toggle.addEventListener('click', () => {
     expanded = !expanded;
     renderActivities();
-    if (!expanded && toggle.getBoundingClientRect().top < 0) toggle.scrollIntoView({ block: 'nearest' });
+    if (!expanded && toggle.getBoundingClientRect().top < 88) toggle.scrollIntoView({ block: 'center' });
   });
   renderActivities();
 
-  for (const person of content.team) {
-    const card = element('article', 'team-card');
-    const caption = element('div', 'team-caption');
-    const details = element('div', '');
-    details.append(element('h3', '', person.name), element('p', '', person.role));
-    caption.append(details, profileLink(person, 'profile-link', '↗'));
-    card.append(photo(person.image, 'team-photo'), caption);
-    teamList.append(card);
-    if (observer) {
-      card.dataset.reveal = '';
-      observer.observe(card);
-    }
+  const leads = element('div', 'team-leads');
+  const directory = element('div', 'directory');
+  for (const [index, person] of content.team.entries()) {
+    const isLead = index < 3;
+    const member = element('article', isLead ? 'team-lead' : 'directory-person');
+    member.append(photo(person.image, ''), personInfo(person));
+    (isLead ? leads : directory).append(member);
   }
+  teamList.append(leads, directory);
 
+  alumniList.classList.add('alumni-list');
   for (const person of content.alumni) {
     const row = element('article', 'alumni-row');
-    const details = element('div', '');
-    details.append(element('h3', '', person.name), element('p', '', person.role));
-    row.append(details, element('span', 'year', person.years?.replace('Grad ', '')));
-    if (person.linkedin) row.append(profileLink(person, 'profile-link', '↗'));
+    row.append(personInfo(person), element('span', 'year', person.years?.replace('Grad ', '')));
     alumniList.append(row);
   }
 } catch (error) {
@@ -178,7 +217,7 @@ try {
   for (const button of filters) button.disabled = true;
   for (const list of [activityList, teamList, alumniList]) {
     const message = element('p', '', 'This section is temporarily unavailable. ');
-    const link = element('a', 'text-link', 'Visit the original FES website ↗');
+    const link = element('a', 'inline-link', 'Visit the original FES website');
     link.href = 'https://www.fes-epfl.ch/';
     message.append(link);
     list.append(message);

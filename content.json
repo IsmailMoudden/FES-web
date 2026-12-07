@@ -2,68 +2,68 @@
   "activities": [
     {
       "title": "Women in Finance Roundtable",
-      "description": "An engaging event held at EPFL featuring a panel of women sharing their professional insights and experiences within the energy/finance industry.",
+      "description": "A roundtable at EPFL with women working in energy and finance.",
       "tag": "Professional",
       "image": "media/event-01.webp"
     },
     {
       "title": "Syz Bank Visit",
-      "description": "An exclusive tour of the trading floor followed by in-depth discussions with senior leaders in wealth management, risk management, and beyond.",
+      "description": "A trading-floor tour and conversations with senior staff in wealth and risk management.",
       "tag": "Professional",
       "image": "media/event-02.webp"
     },
     {
       "title": "Mercuria Structured Products Workshop",
-      "description": "A technical deep-dive with Mercuria experts focused on structured products in commodity markets and their real-world trading applications.",
+      "description": "Mercuria’s team walked us through structured products used in commodity markets.",
       "tag": "Workshop",
       "image": "media/event-03.webp"
     },
     {
       "title": "After-Work at Refuge de Saint-Sulpice",
-      "description": "A relaxed evening gathering at the Refuge de Saint-Sulpice, bringing the MFE community together for drinks and conversation in a scenic setting.",
+      "description": "Drinks with the MFE cohort at the Refuge de Saint-Sulpice.",
       "tag": "Social",
       "image": "media/event-04.webp"
     },
     {
       "title": "Gunvor Group Visit",
-      "description": "A splendid deep dive into energy trading via Game Theory games. We gained expert insights into jet fuel markets and weather derivatives in a truly immersive setting.",
+      "description": "A visit to Gunvor with game theory exercises and talks on jet fuel markets and weather derivatives.",
       "tag": "Professional",
       "image": "media/event-05.webp"
     },
     {
       "title": "Semester Kick-off Drinks at Les Arches",
-      "description": "A social gathering to welcome students to the new semester and strengthen the MFE community.",
+      "description": "The MFE cohort met at Les Arches at the start of the semester.",
       "tag": "Social",
       "image": "media/event-06.webp"
     },
     {
-      "title": "ML in Commodities Conference",
-      "description": "An insightful session with Regis Moneret on the real-world applications of machine learning in trading markets.",
+      "title": "Machine Learning in Commodities",
+      "description": "Regis Moneret spoke about how machine learning is used in commodities trading.",
       "tag": "Education",
       "image": "media/event-07.webp"
     },
     {
       "title": "FES Christmas Party: Casino Night",
-      "description": "Our flagship end-of-year gala featuring roulette, blackjack, and a dynamic 'stock market' bar.",
+      "description": "Our end-of-year party, with roulette, blackjack and a bar with prices that moved like stocks.",
       "tag": "Events",
       "image": "media/event-08.webp"
     },
     {
       "title": "Drinks Again!",
-      "description": "A recurring networking event designed to bring MFE and MTE students together in a relaxed atmosphere.",
+      "description": "Drinks for students from the MFE and MTE programmes.",
       "tag": "Social",
       "image": "media/event-09.webp"
     },
     {
       "title": "Mercuria Workshop",
-      "description": "A professional deep-dive into the energy trading industry led by experts from Mercuria.",
+      "description": "Mercuria practitioners spoke to students about energy trading.",
       "tag": "Workshop",
       "image": "media/event-10.webp"
     },
     {
       "title": "Leonteq Workshop",
-      "description": "An educational session focusing on structured investment products and quantitative finance strategies.",
-      "tag": "Professional",
+      "description": "A session on structured investment products and quantitative strategies.",
+      "tag": "Workshop",
       "image": "media/event-11.webp"
     }
   ],
