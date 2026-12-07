@@ -13,6 +13,7 @@
 <body>
   <a href="#main" class="skip">Skip to content</a>
   <header class="header">
+    <div class="scroll-progress" aria-hidden="true"></div>
     <div class="frame header-row">
       <a class="brand" href="#" aria-label="Financial Engineers Society home"><strong>FES<span>.</span></strong><small>Financial Engineers<br>Society · EPFL</small></a>
       <button class="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
@@ -22,12 +23,14 @@
     </div>
   </header>
   <main id="main">
-    <section class="hero frame">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="dash"></span> EPFL · Lausanne, Switzerland</p>
-        <h1>Engineering<br>the future of <em>finance.</em></h1>
-        <p class="intro">A student-led society connecting EPFL’s financial engineers with industry, alumni and each other.</p>
-        <div class="actions"><a class="button solid" href="#activities">Explore our activities <span aria-hidden="true">↗</span></a><a class="text-link" href="#about">Meet FES <span aria-hidden="true">↓</span></a></div>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="frame hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dash"></span> EPFL · Lausanne, Switzerland</p>
+          <h1 id="hero-title"><span class="hero-line"><span>Engineering</span></span> <span class="hero-line"><span>the future</span></span> <span class="hero-line"><span>of finance.</span></span></h1>
+          <p class="intro">A student-led society connecting EPFL’s financial engineers with industry, alumni and each other.</p>
+          <div class="actions"><a class="button solid" href="#activities">Explore our activities <span aria-hidden="true">↗</span></a><a class="text-link" href="#about">Meet FES <span aria-hidden="true">↓</span></a></div>
+        </div>
       </div>
       <figure class="hero-visual">
         <img src="media/hero.webp" alt="EPFL campus with the Alps in the distance" fetchpriority="high" width="1900" height="1069">
@@ -37,7 +40,7 @@
     <section id="partners" class="industry">
       <div class="frame industry-inner">
         <div><p class="eyebrow"><span class="dash"></span> Industry connections</p><h2>From campus to industry.</h2></div>
-        <div class="logos" aria-label="Companies featured at FES events">
+        <div class="logos" data-reveal aria-label="Companies featured at FES events">
           <a href="https://www.syzgroup.com/"><img src="media/syz.png" alt="" width="30" height="30">Syz Group</a>
           <a href="https://mercuria.com/"><img src="media/mercuria.png" alt="" width="30" height="30">Mercuria</a>
           <a href="https://centalion.com/"><img src="media/gunvor.png" alt="" width="30" height="30">Gunvor Group</a>

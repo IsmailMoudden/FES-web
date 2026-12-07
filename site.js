@@ -72,13 +72,21 @@ try {
   function renderActivities() {
     const matching = content.activities.filter(activity => filter === 'all' || categories[activity.tag] === filter);
     const visible = expanded ? matching : matching.slice(0, pageSize);
-    activityList.replaceChildren(...visible.map(activity => {
+    activityList.classList.toggle('is-filtering', activityList.children.length > 0);
+    activityList.replaceChildren(...visible.map((activity, index) => {
       const card = element('article', 'event-card');
+      card.style.setProperty('--reveal-delay', `${(index % 3) * 55}ms`);
       const body = element('div', 'event-body');
       body.append(element('p', 'eyebrow event-tag', activity.tag), element('h3', '', activity.title), element('p', '', activity.description));
       card.append(photo(activity.image, 'event-photo'), body);
       return card;
     }));
+    if (observer && !activityList.classList.contains('is-filtering')) {
+      for (const card of activityList.children) {
+        card.dataset.reveal = '';
+        observer.observe(card);
+      }
+    }
     toggle.hidden = matching.length <= pageSize;
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.replaceChildren(document.createTextNode(expanded ? 'Show fewer activities ' : 'See all past activities '), element('span', '', expanded ? '↑' : '↓'));
@@ -109,6 +117,10 @@ try {
     caption.append(details, profileLink(person, 'profile-link', '↗'));
     card.append(photo(person.image, 'team-photo'), caption);
     teamList.append(card);
+    if (observer) {
+      card.dataset.reveal = '';
+      observer.observe(card);
+    }
   }
 
   for (const person of content.alumni) {
