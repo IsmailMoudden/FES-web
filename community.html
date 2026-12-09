@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Meet the Financial Engineers Society committee and explore alumni profiles.">
+  <meta name="theme-color" content="#fdfdfd">
+  <title>Community · FES EPFL</title>
+  <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="header">
+    <div class="frame header-row">
+      <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+      <button class="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+      <nav id="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="master.html">The Master’s</a>
+        <a href="events.html">Events</a>
+        <a href="community.html" aria-current="page">Community</a>
+        <a href="partners.html">Partners</a>
+        <a class="nav-contact" href="contact.html">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="frame page-intro">
+      <p class="eyebrow">Financial Engineers Society</p>
+      <h1>Our community</h1>
+      <p>Meet the students who run FES and explore the work of our alumni.</p>
+    </div>
+    <section id="team" class="committee">
+      <div class="frame">
+        <div class="committee-intro">
+          <div>
+            <h2>Committee</h2>
+            <p>Meet the students behind our events, partnerships and communications.</p>
+            <a class="inline-link" href="#team-directory">Find a committee member <span aria-hidden="true">↓</span></a>
+          </div>
+          <figure class="committee-figure">
+            <img src="media/about.webp" alt="Members of the FES committee together outdoors" loading="lazy" decoding="async">
+          </figure>
+        </div>
+        <div id="team-directory">
+          <div class="filters team-filters" role="group" aria-label="Filter committee by responsibility" hidden></div>
+          <p class="visually-hidden" id="team-status" role="status"></p>
+          <div class="team-layout" id="team-list"></div>
+        </div>
+      </div>
+    </section>
+    <section id="alumni" class="frame alumni">
+      <div>
+        <h2>Alumni</h2>
+        <p class="section-description">Explore where former students have taken their financial engineering training.</p>
+        <a class="inline-link" href="mailto:fes@epfl.ch?subject=FES%20alumni">Reconnect with FES <span aria-hidden="true">↗</span></a>
+      </div>
+      <div id="alumni-list"></div>
+    </section>
+  </main>
+
+  <footer class="frame footer">
+    <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+    <a href="https://www.linkedin.com/company/epfl-financial-engineers-society/">LinkedIn <span aria-hidden="true">↗</span></a>
+    <a href="#">Back to top <span aria-hidden="true">↑</span></a>
+  </footer>
+</body>
+</html>

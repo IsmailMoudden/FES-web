@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore past company visits, workshops and social events organised by FES.">
+  <meta name="theme-color" content="#fdfdfd">
+  <title>Events · FES EPFL</title>
+  <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="header">
+    <div class="frame header-row">
+      <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+      <button class="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+      <nav id="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="master.html">The Master’s</a>
+        <a href="events.html" aria-current="page">Events</a>
+        <a href="community.html">Community</a>
+        <a href="partners.html">Partners</a>
+        <a class="nav-contact" href="contact.html">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="frame page-intro">
+      <p class="eyebrow">Financial Engineers Society</p>
+      <h1>Events</h1>
+      <p>Browse visits, workshops and social events organised by FES.</p>
+      <a class="inline-link" href="#event-gallery">Jump to the photo gallery <span aria-hidden="true">↓</span></a>
+    </div>
+    <section id="activities" class="archive">
+      <div class="frame">
+        <div class="section-head">
+          <h2>Past events</h2>
+          <div class="filters event-filters" role="group" aria-label="Filter past events">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="industry" aria-pressed="false">Industry</button>
+            <button type="button" data-filter="learning" aria-pressed="false">Workshops &amp; talks</button>
+            <button type="button" data-filter="social" aria-pressed="false">Social</button>
+          </div>
+        </div>
+        <p class="visually-hidden" id="activity-status" role="status"></p>
+        <div class="archive-layout">
+          <figure class="archive-figure" id="archive-figure" hidden>
+            <div class="archive-image"><img id="archive-photo" alt="" decoding="async" loading="lazy"></div>
+            <figcaption class="archive-caption-bar">
+              <span id="archive-caption"></span>
+              <div class="slideshow-controls" role="group" aria-label="Event slideshow controls">
+                <button type="button" data-slide-step="-1" aria-label="Previous event photo">←</button>
+                <button type="button" id="archive-rotation" aria-controls="archive-photo archive-caption">Pause slideshow</button>
+                <button type="button" data-slide-step="1" aria-label="Next event photo">→</button>
+              </div>
+            </figcaption>
+          </figure>
+          <div class="archive-entries">
+            <div id="activity-list"></div>
+            <button type="button" class="archive-more" id="activity-toggle" aria-controls="activity-list" aria-expanded="false" hidden>See all past events <span aria-hidden="true">↓</span></button>
+          </div>
+        </div>
+        <div id="partners" class="industry">
+          <h3>Companies we’ve hosted or visited</h3>
+          <ul class="logos">
+            <li><a href="https://www.syzgroup.com/"><img src="media/syz.png" alt="" width="28" height="28">Syz Group</a></li>
+            <li><a href="https://mercuria.com/"><img src="media/mercuria.png" alt="" width="28" height="28">Mercuria</a></li>
+            <li><a href="https://centalion.com/"><img src="media/gunvor.png" alt="" width="28" height="28">Centalion (formerly Gunvor)</a></li>
+            <li><a href="https://www.leonteq.com/"><img src="media/leonteq.png" alt="" width="28" height="28">Leonteq</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section id="event-gallery" class="frame event-gallery">
+      <h2>Event gallery</h2>
+      <p class="section-description">Photos and short recaps from company visits, workshops and student gatherings.</p>
+      <div class="gallery-grid" id="event-gallery-list"></div>
+    </section>
+  </main>
+
+  <footer class="frame footer">
+    <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+    <a href="https://www.linkedin.com/company/epfl-financial-engineers-society/">LinkedIn <span aria-hidden="true">↗</span></a>
+    <a href="#">Back to top <span aria-hidden="true">↑</span></a>
+  </footer>
+</body>
+</html>

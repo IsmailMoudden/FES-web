@@ -3,121 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="The Financial Engineers Society is run by students in EPFL’s Master’s in Financial Engineering. We organise company visits, workshops and social events.">
-  <meta name="theme-color" content="#f5f4ee">
+  <meta name="description" content="FES connects EPFL Financial Engineering students through workshops, company visits and student events.">
+  <meta name="theme-color" content="#fdfdfd">
   <title>Financial Engineers Society · EPFL</title>
   <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="site.js"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script type="module" src="site.js?v=4"></script>
 </head>
-<body>
+<body class="home">
   <a href="#main" class="skip">Skip to content</a>
   <header class="header">
     <div class="frame header-row">
-      <a class="brand" href="#" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+      <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
       <button class="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
       <nav id="nav" aria-label="Main navigation">
-        <a href="#about">Society</a>
-        <a href="#activities">Events</a>
-        <a href="#team">Committee</a>
-        <a href="#alumni">Alumni</a>
-        <a class="nav-contact" href="#contact">Contact <span aria-hidden="true">↗</span></a>
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="master.html">The Master’s</a>
+        <a href="events.html">Events</a>
+        <a href="community.html">Community</a>
+        <a href="partners.html">Partners</a>
+        <a class="nav-contact" href="contact.html">Contact</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
+      <figure class="hero-media" data-parallax="0.16">
+        <img src="media/hero.webp" width="1900" height="1069" alt="The EPFL campus at sunset with the Alps behind it" fetchpriority="high">
+      </figure>
       <div class="frame hero-intro">
-        <h1 id="hero-title">Financial Engineers<br class="hero-break"> Society</h1>
-        <div class="hero-aside">
-          <p>The student association for EPFL’s Master’s in Financial Engineering.</p>
-          <a class="inline-link" href="#activities">See our events <span aria-hidden="true">↘</span></a>
+        <p class="eyebrow">EPFL · Lausanne, Switzerland</p>
+        <h1 id="hero-title">Financial Engineers Society</h1>
+        <p class="hero-description">The student association for EPFL’s Master’s in Financial Engineering.</p>
+        <div class="hero-actions">
+          <a class="primary-link" href="events.html">Explore our events <span aria-hidden="true">↗</span></a>
+          <a class="hero-learn" href="#about">Meet the society <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <figure class="hero-figure">
-        <div class="hero-media" data-depth="0.35">
-          <img src="media/hero.webp" width="1900" height="1069" alt="The EPFL campus at sunset with the Alps behind it" fetchpriority="high">
-        </div>
-        <figcaption class="frame photo-caption">EPFL campus, Ecublens</figcaption>
-      </figure>
     </section>
 
     <section id="about" class="frame society">
-      <h2>The society</h2>
-      <div class="society-copy">
-        <p>FES has been run by students in the Master’s in Financial Engineering since 2008.</p>
-        <p>We organise visits to trading floors, workshops with practitioners and talks on campus. We also get the cohort together outside class, from after-work drinks in Saint-Sulpice to our end-of-year party.</p>
-        <a class="inline-link" href="https://www.epfl.ch/education/master/programs/financial-engineering/">EPFL Master’s programme <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
-
-    <section id="activities" class="archive">
-      <div class="frame">
-        <div class="section-head">
-          <h2>Past events</h2>
-          <div class="filters" role="group" aria-label="Filter past events">
-            <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="industry" aria-pressed="false">Industry</button>
-            <button type="button" data-filter="learning" aria-pressed="false">Workshops &amp; talks</button>
-            <button type="button" data-filter="social" aria-pressed="false">Social</button>
-          </div>
-        </div>
-        <p class="visually-hidden" id="activity-status" role="status"></p>
-        <div class="archive-layout">
-          <figure class="archive-figure" id="archive-figure" hidden>
-            <div class="archive-image"><img id="archive-photo" alt="" decoding="async"></div>
-          </figure>
-          <div class="archive-entries">
-            <div id="activity-list"></div>
-            <button type="button" class="archive-more" id="activity-toggle" aria-controls="activity-list" aria-expanded="false" hidden>See all past events <span aria-hidden="true">↓</span></button>
-          </div>
-        </div>
-        <div id="partners" class="industry">
-          <h3>Companies we’ve hosted or visited</h3>
-          <ul class="logos">
-            <li><a href="https://www.syzgroup.com/"><img src="media/syz.png" alt="" width="28" height="28">Syz Group</a></li>
-            <li><a href="https://mercuria.com/"><img src="media/mercuria.png" alt="" width="28" height="28">Mercuria</a></li>
-            <li><a href="https://centalion.com/"><img src="media/gunvor.png" alt="" width="28" height="28">Gunvor Group</a></li>
-            <li><a href="https://www.leonteq.com/"><img src="media/leonteq.png" alt="" width="28" height="28">Leonteq</a></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section id="team" class="committee">
-      <div class="frame section-head"><h2>Committee</h2></div>
-      <figure class="committee-figure frame">
-        <div class="committee-media" data-depth="0.28">
-          <img src="media/about.webp" alt="Members of the FES committee together outdoors" loading="lazy" decoding="async">
-        </div>
-      </figure>
-      <div class="frame team-layout" id="team-list"></div>
-    </section>
-
-    <section id="alumni" class="frame alumni">
       <div>
-        <h2>Alumni</h2>
-        <a class="inline-link" href="mailto:fes@epfl.ch?subject=FES%20alumni">Reconnect with FES <span aria-hidden="true">↗</span></a>
+        <h2>The society</h2>
+        <p class="eyebrow society-since">Student-led since 2008</p>
+        <figure class="society-image" data-parallax="0.09">
+          <img src="media/about.webp" alt="The FES committee on the shore of Lake Geneva" loading="lazy" decoding="async">
+        </figure>
       </div>
-      <div id="alumni-list"></div>
+      <div class="society-copy">
+        <p>We bring EPFL’s financial engineering students together through company visits, hands-on workshops and time with the cohort outside class.</p>
+        <div class="society-paths" aria-label="Explore events by theme">
+          <a href="events.html?theme=industry">Meet the industry <span aria-hidden="true">↗</span></a>
+          <a href="events.html?theme=learning">Learn from practitioners <span aria-hidden="true">↗</span></a>
+          <a href="events.html?theme=social">Get together outside class <span aria-hidden="true">↗</span></a>
+        </div>
+        <a class="inline-link" href="master.html">Considering the Master’s? <span aria-hidden="true">↗</span></a>
+      </div>
     </section>
 
-    <section id="contact" class="contact">
-      <div class="frame contact-layout">
+    <section class="home-feature" aria-labelledby="feature-title">
+      <div class="frame home-feature-layout">
+        <figure class="home-feature-image" data-parallax="0.12">
+          <img src="media/event-01.webp" alt="Panellists speaking at the FES Women in Finance roundtable" loading="lazy" decoding="async">
+        </figure>
         <div>
-          <h2>Contact</h2>
-          <p>For events, company visits or questions about FES, write to the committee.</p>
+          <p class="eyebrow">From the event archive</p>
+          <h2 id="feature-title">Women in Finance Roundtable</h2>
+          <p>A roundtable at EPFL brought students together with women working in energy and finance.</p>
+          <a class="inline-link" href="events.html#event-gallery">Browse photos and recaps <span aria-hidden="true">↗</span></a>
         </div>
-        <a class="contact-email" href="mailto:fes@epfl.ch">fes@epfl.ch <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="home-routes">
+      <div class="frame">
+        <h2>Explore FES</h2>
+        <div class="route-grid">
+          <a href="master.html"><figure class="route-media"><img src="media/master-illustration.webp" alt="" loading="lazy" decoding="async"></figure><strong>The Master’s</strong><span>Explore the study plan and see how it connects to student life.</span><span aria-hidden="true">↗</span></a>
+          <a href="community.html"><figure class="route-media"><img src="media/event-06.webp" alt="" loading="lazy" decoding="async"></figure><strong>The FES community</strong><span>Meet the committee and explore where alumni work.</span><span aria-hidden="true">↗</span></a>
+          <a href="partners.html"><figure class="route-media"><img src="media/event-10.webp" alt="" loading="lazy" decoding="async"></figure><strong>Work with us</strong><span>Host a visit, bring a case study to campus or speak with students.</span><span aria-hidden="true">↗</span></a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="frame footer">
-    <a class="brand" href="#" aria-label="FES EPFL home">FES<span>EPFL</span></a>
-    <a href="https://www.linkedin.com/company/epfl-financial-engineers-society">LinkedIn <span aria-hidden="true">↗</span></a>
+    <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+    <a href="https://www.linkedin.com/company/epfl-financial-engineers-society/">LinkedIn <span aria-hidden="true">↗</span></a>
     <a href="#">Back to top <span aria-hidden="true">↑</span></a>
   </footer>
 </body>

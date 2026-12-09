@@ -16,51 +16,56 @@ document.addEventListener('keydown', event => {
 });
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const layers = Array.from(document.querySelectorAll('[data-depth]'), container => ({
-  container,
-  image: container.querySelector('img'),
-  depth: Number(container.dataset.depth)
-}));
-let frame = 0;
+if (document.body.classList.contains('home')) {
+  const header = document.querySelector('.header');
+  const layers = [...document.querySelectorAll('[data-parallax]')];
+  let frame = 0;
 
-function movePhotographs() {
-  frame = 0;
-  const viewport = document.documentElement.clientHeight;
-  const offsets = layers.map(({ container, depth }) => {
-    const { top, bottom, height } = container.getBoundingClientRect();
-    if (bottom < 0 || top > viewport) return null;
-    const overscan = parseFloat(getComputedStyle(container).getPropertyValue('--overscan'));
-    const offset = (viewport / 2 - top - height / 2) * depth;
-    return Math.max(-overscan, Math.min(overscan, offset));
-  });
-  layers.forEach(({ image }, index) => {
-    if (offsets[index] !== null) image.style.setProperty('--offset', `${offsets[index].toFixed(1)}px`);
-  });
-}
-
-function queueParallax() {
-  if (!frame) frame = requestAnimationFrame(movePhotographs);
-}
-
-function configureParallax() {
-  if (reducedMotion.matches) {
-    window.removeEventListener('scroll', queueParallax);
-    window.removeEventListener('resize', queueParallax);
-    cancelAnimationFrame(frame);
+  function updateHome() {
     frame = 0;
-    for (const { image } of layers) image.style.removeProperty('--offset');
-  } else {
-    window.addEventListener('scroll', queueParallax, { passive: true });
-    window.addEventListener('resize', queueParallax);
-    queueParallax();
+    header.classList.toggle('header-scrolled', window.scrollY > 36);
+    for (const layer of layers) {
+      if (reducedMotion.matches) {
+        layer.style.removeProperty('--parallax-y');
+        continue;
+      }
+      const { top, height } = layer.getBoundingClientRect();
+      const limit = height * .085;
+      const offset = (window.innerHeight / 2 - top - height / 2) * Number(layer.dataset.parallax);
+      layer.style.setProperty('--parallax-y', `${Math.max(-limit, Math.min(limit, offset))}px`);
+    }
   }
+
+  function scheduleHomeUpdate() {
+    if (!frame) frame = requestAnimationFrame(updateHome);
+  }
+
+  window.addEventListener('scroll', scheduleHomeUpdate, { passive: true });
+  window.addEventListener('resize', scheduleHomeUpdate);
+  reducedMotion.addEventListener('change', scheduleHomeUpdate);
+  updateHome();
 }
 
-configureParallax();
-reducedMotion.addEventListener('change', configureParallax);
-document.fonts.ready.then(() => {
-  if (!reducedMotion.matches) queueParallax();
-});
+const revealObserver = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    if (!reducedMotion.matches) {
+      if (target.classList.contains('credit-figure')) {
+        target.querySelector('.credit-track').animate(
+          [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }],
+          { duration: 850, easing: 'cubic-bezier(.2,.7,.3,1)' }
+        );
+      }
+      target.animate(
+        [{ opacity: .38, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 600, easing: 'cubic-bezier(.2,.7,.3,1)' }
+      );
+    }
+    revealObserver.unobserve(target);
+  }
+}, { threshold: .12 });
+
+const revealTargets = '.hero-intro, .home-feature-layout > div, main h2, .society-paths, .archive-figure, .industry, .pathway-list, .committee-figure, .team-member, .alumni-row, .contact-options, .route-grid, .master-stats, .faq-list, .editorial-media, .credit-figure, .gallery-card';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -99,6 +104,7 @@ function personInfo(person) {
 const activityList = document.querySelector('#activity-list');
 const archiveFigure = document.querySelector('#archive-figure');
 const archivePhoto = document.querySelector('#archive-photo');
+const rotation = document.querySelector('#archive-rotation');
 const teamList = document.querySelector('#team-list');
 const alumniList = document.querySelector('#alumni-list');
 const filters = [...document.querySelectorAll('[data-filter]')];
@@ -115,7 +121,7 @@ function showEventPhoto(activity) {
   if (!activity || archivePhoto.getAttribute('src') === activity.image) return;
   archiveFigure.hidden = false;
   archivePhoto.src = activity.image;
-  archivePhoto.alt = activity.title;
+  document.querySelector('#archive-caption').textContent = activity.title;
   photoTransition?.cancel();
   if (reducedMotion.matches) return;
   const src = activity.image;
@@ -134,26 +140,70 @@ function updateEvent(row, open) {
   row.details.hidden = !open;
 }
 
-try {
-  const response = await fetch(new URL('./content.json', import.meta.url));
-  if (!response.ok) throw new Error(`Content unavailable (${response.status})`);
-  const content = await response.json();
+function renderEventArchive(activities) {
+  let matching = [];
+  let displayed = null;
+  let playing = !reducedMotion.matches;
+  let inView = false;
+  let timer;
+  const slideButtons = [...document.querySelectorAll('[data-slide-step]')];
+
+  function stepPhoto(step) {
+    const next = (matching.indexOf(displayed) + step + matching.length) % matching.length;
+    displayed = matching[next];
+    showEventPhoto(displayed);
+  }
+
+  function updateRotation() {
+    clearInterval(timer);
+    rotation.textContent = playing ? 'Pause slideshow' : 'Play slideshow';
+    rotation.disabled = matching.length < 2;
+    for (const button of slideButtons) button.disabled = rotation.disabled;
+    if (!playing || !inView || document.hidden || rotation.disabled) return;
+    timer = setInterval(() => stepPhoto(1), 5000);
+  }
+
+  const slideshowObserver = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    updateRotation();
+  }, { threshold: .35 });
+  slideshowObserver.observe(archiveFigure);
+
+  rotation.addEventListener('click', () => {
+    playing = !playing;
+    updateRotation();
+  });
+  for (const button of slideButtons) {
+    button.addEventListener('click', () => {
+      stepPhoto(Number(button.dataset.slideStep));
+      updateRotation();
+    });
+  }
+  document.addEventListener('visibilitychange', updateRotation);
+  reducedMotion.addEventListener('change', event => {
+    if (event.matches) {
+      playing = false;
+      updateRotation();
+    }
+  });
 
   function renderActivities() {
-    const matching = content.activities.filter(activity => filter === 'all' || categories[activity.tag] === filter);
+    matching = activities.filter(activity => filter === 'all' || categories[activity.tag] === filter);
     const visible = expanded ? matching : matching.slice(0, pageSize);
     if (!visible.includes(selected)) selected = visible[0];
     const rows = visible.map((activity, index) => {
       const entry = element('article', 'event-entry');
       const title = element('h3', 'event-heading');
-      const button = element('button', 'event-trigger', activity.title);
+      const button = element('button', 'event-trigger');
+      const label = element('span', 'event-label');
+      label.append(element('span', 'event-category', activity.tag), document.createTextNode(activity.title));
       const symbol = element('span', 'event-symbol');
       const details = element('div', 'event-body');
       symbol.setAttribute('aria-hidden', 'true');
       details.id = `event-detail-${index}`;
       button.type = 'button';
       button.setAttribute('aria-controls', details.id);
-      button.append(symbol);
+      button.append(label, symbol);
       title.append(button);
       details.append(element('p', '', activity.description), photo(activity.image, 'event-photo'));
       entry.append(title, details);
@@ -165,12 +215,16 @@ try {
       row.button.addEventListener('click', () => {
         selected = selected === row.activity ? null : row.activity;
         for (const candidate of rows) updateEvent(candidate, candidate.activity === selected);
-        showEventPhoto(selected);
+        displayed = row.activity;
+        showEventPhoto(displayed);
+        updateRotation();
       });
     }
 
     activityList.replaceChildren(...rows.map(({ entry }) => entry));
-    showEventPhoto(selected);
+    displayed = selected;
+    showEventPhoto(displayed);
+    updateRotation();
     toggle.hidden = matching.length <= pageSize;
     toggle.setAttribute('aria-expanded', String(expanded));
     const arrow = element('span', '', expanded ? '↑' : '↓');
@@ -179,48 +233,115 @@ try {
     status.textContent = `Showing ${visible.length} of ${matching.length} past events.`;
   }
 
-  for (const button of filters) {
-    button.addEventListener('click', () => {
-      filter = button.dataset.filter;
-      expanded = false;
-      selected = null;
-      for (const option of filters) option.setAttribute('aria-pressed', String(option === button));
-      renderActivities();
-    });
+  function selectEventFilter(nextFilter) {
+    filter = nextFilter;
+    expanded = false;
+    selected = null;
+    for (const option of filters) option.setAttribute('aria-pressed', String(option.dataset.filter === filter));
+    renderActivities();
   }
 
+  for (const button of filters) {
+    const count = activities.filter(activity => button.dataset.filter === 'all' || categories[activity.tag] === button.dataset.filter).length;
+    const tally = element('span', 'event-tally', String(count));
+    button.style.setProperty('--event-share', `${activities.length ? count / activities.length * 100 : 0}%`);
+    button.append(tally);
+    button.addEventListener('click', () => selectEventFilter(button.dataset.filter));
+  }
   toggle.addEventListener('click', () => {
     expanded = !expanded;
     renderActivities();
     if (!expanded && toggle.getBoundingClientRect().top < 88) toggle.scrollIntoView({ block: 'center' });
   });
-  renderActivities();
+  const theme = new URLSearchParams(location.search).get('theme');
+  selectEventFilter(filters.some(button => button.dataset.filter === theme) ? theme : 'all');
+}
 
-  const leads = element('div', 'team-leads');
-  const directory = element('div', 'directory');
-  for (const [index, person] of content.team.entries()) {
-    const isLead = index < 3;
-    const member = element('article', isLead ? 'team-lead' : 'directory-person');
-    member.append(photo(person.image, ''), personInfo(person));
-    (isLead ? leads : directory).append(member);
+function renderTeam(team) {
+  const teamFilters = document.querySelector('.team-filters');
+  const teamStatus = document.querySelector('#team-status');
+  const teamGroups = new Map([
+    ['Leadership', ['President', 'Vice President', 'Treasurer']],
+    ['Events', ['Head of Academic Events', 'Head of Non-Academic Events']],
+    ['Partnerships', ['Head of Partnerships']],
+    ['Communications', ['Head of Communications']]
+  ]);
+  const members = team.map(person => {
+    const card = element('article', 'team-member');
+    card.append(photo(person.image, ''), personInfo(person));
+    return { card, role: person.role };
+  });
+
+  teamList.append(...members.map(({ card }) => card));
+  for (const [label, roles] of [['All members', null], ...teamGroups]) {
+    if (roles && !members.some(({ role }) => roles.includes(role))) continue;
+    const button = element('button', '', label);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(roles === null));
+    button.setAttribute('aria-controls', 'team-list');
+    button.addEventListener('click', () => {
+      for (const option of teamFilters.children) option.setAttribute('aria-pressed', String(option === button));
+      let count = 0;
+      for (const { card, role } of members) {
+        card.hidden = roles !== null && !roles.includes(role);
+        if (!card.hidden) count++;
+      }
+      teamStatus.textContent = `Showing ${count} of ${members.length} committee members.`;
+    });
+    teamFilters.append(button);
   }
-  teamList.append(leads, directory);
+  teamFilters.hidden = teamFilters.children.length < 2;
+}
 
-  alumniList.classList.add('alumni-list');
-  for (const person of content.alumni) {
+function renderAlumni(alumni) {
+  for (const person of alumni) {
     const row = element('article', 'alumni-row');
     row.append(personInfo(person), element('span', 'year', person.years?.replace('Grad ', '')));
     alumniList.append(row);
   }
-} catch (error) {
-  toggle.hidden = true;
-  for (const button of filters) button.disabled = true;
-  for (const list of [activityList, teamList, alumniList]) {
-    const message = element('p', '', 'This section is temporarily unavailable. ');
-    const link = element('a', 'inline-link', 'Visit the original FES website');
-    link.href = 'https://www.fes-epfl.ch/';
-    message.append(link);
-    list.append(message);
-  }
-  console.error(error);
 }
+
+function renderEventGallery(activities) {
+  const gallery = document.querySelector('#event-gallery-list');
+  for (const activity of activities) {
+    const card = element('article', 'gallery-card');
+    const picture = element('div', 'gallery-image');
+    picture.append(photo(activity.image, ''));
+    const details = element('div', 'gallery-details');
+    details.append(
+      element('p', 'event-category', activity.tag),
+      element('h3', '', activity.title),
+      element('p', 'gallery-summary', activity.description)
+    );
+    card.append(picture, details);
+    gallery.append(card);
+  }
+}
+
+const dynamicSections = [
+  [activityList, 'activities', renderEventArchive],
+  [document.querySelector('#event-gallery-list'), 'activities', renderEventGallery],
+  [teamList, 'team', renderTeam],
+  [alumniList, 'alumni', renderAlumni]
+].filter(([list]) => list);
+
+if (dynamicSections.length) {
+  try {
+    const response = await fetch(new URL('./content.json', import.meta.url));
+    if (!response.ok) throw new Error(`Content unavailable (${response.status})`);
+    const content = await response.json();
+    for (const [, key, render] of dynamicSections) render(content[key]);
+  } catch (error) {
+    for (const button of filters) button.disabled = true;
+    for (const [list] of dynamicSections) {
+      const message = element('p', '', 'This section is temporarily unavailable. ');
+      const link = element('a', 'inline-link', 'Visit the original FES website');
+      link.href = 'https://www.fes-epfl.ch/';
+      message.append(link);
+      list.replaceChildren(message);
+    }
+    console.error(error);
+  }
+}
+
+for (const target of document.querySelectorAll(revealTargets)) revealObserver.observe(target);
