@@ -139,7 +139,9 @@ nav { display: flex; align-items: center; gap: clamp(20px, 3vw, 48px); font-size
 .contact p { max-width: 35ch; margin-top: 13px; color: var(--light-muted); }
 .contact-options a:last-of-type { border-bottom: 1px solid var(--line); }
 .contact-options p { font-size: 14px; }
-.footer { min-height: 98px; font-size: 14px; }
+.footer { min-height: 98px; flex-wrap: wrap; gap: 10px 24px; padding-block: 22px 14px; font-size: 14px; }
+.footer-credit { flex: 0 0 100%; color: var(--muted); text-align: end; font-size: 12px; }
+.footer-credit a { text-decoration: underline; text-underline-offset: .15em; }
 
 @media (max-width: 1000px) {
   .team-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); }
