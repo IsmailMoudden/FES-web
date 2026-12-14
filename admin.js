@@ -13,6 +13,7 @@ const logout = document.querySelector('#admin-logout');
 const fields = form.elements;
 let token;
 let snapshot;
+let railwayMode = false;
 
 async function request(path, method = 'GET', body, accept = 'application/vnd.github+json') {
   const response = await fetch(api + path, {
@@ -96,7 +97,6 @@ function updateLoginMode() {
     : 'Enter a GitHub token once, then choose a password of at least 12 characters. Three unrelated words can make it easier to remember.';
   forget.hidden = !configured;
 }
-updateLoginMode();
 
 async function passwordKey(password, salt) {
   const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
@@ -232,7 +232,7 @@ previewDialog.addEventListener('close', () => {
   previewBody.replaceChildren();
 });
 
-async function uploadImage(file) {
+async function encodeImage(file) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 15 * 1024 * 1024) {
     throw new Error('Choose JPEG, PNG or WebP images under 15 MB.');
   }
@@ -246,7 +246,11 @@ async function uploadImage(file) {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
-  const content = canvas.toDataURL('image/jpeg', .85).split(',')[1];
+  return canvas.toDataURL('image/jpeg', .85).split(',')[1];
+}
+
+async function uploadImage(file) {
+  const content = await encodeImage(file);
   const blob = await request('/git/blobs', 'POST', { content, encoding: 'base64' });
   return { path: `media/events/${crypto.randomUUID()}.jpg`, mode: '100644', type: 'blob', sha: blob.sha };
 }
@@ -268,8 +272,27 @@ form.addEventListener('submit', async event => {
   }
   saveButton.disabled = picker.disabled = logout.disabled = true;
   saveButton.textContent = 'Publishing…';
-  saveStatus.textContent = 'Saving to GitHub…';
+  saveStatus.textContent = railwayMode ? 'Saving event…' : 'Saving to GitHub…';
   try {
+    if (railwayMode) {
+      const payload = { revision: snapshot.revision, id: picker.value };
+      for (const key of ['title', 'date', 'location', 'tag', 'status', 'description']) payload[key] = data.get(key).trim();
+      if (cover) payload.cover = await encodeImage(cover);
+      payload.photos = [];
+      for (const file of photos) payload.photos.push(await encodeImage(file));
+      const response = await fetch('api/events', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Publication failed.');
+      snapshot = result;
+      refreshPicker(result.id);
+      const link = document.createElement('a');
+      link.href = `event.html?id=${encodeURIComponent(result.id)}`;
+      link.textContent = 'View the published event';
+      saveStatus.replaceChildren('Published. ', link);
+      return;
+    }
     const latest = await loadSnapshot();
     if (picker.value && latest.head !== snapshot.head) {
       const before = snapshot.content.activities.find(item => eventId(item) === picker.value);
@@ -323,3 +346,31 @@ form.addEventListener('submit', async event => {
     saveButton.textContent = 'Save and publish';
   }
 });
+
+async function initializePublishing() {
+  status.textContent = 'Loading publication settings…';
+  try {
+    const response = await fetch('api/publishing', { headers: { Accept: 'application/json' } });
+    if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+      railwayMode = true;
+      snapshot = await response.json();
+      if (!snapshot.enabled) {
+        status.textContent = 'Publishing is disabled on this deployment.';
+        return;
+      }
+      refreshPicker();
+      logout.hidden = true;
+      editor.hidden = false;
+      status.textContent = 'Anyone can publish or edit events on this deployment.';
+      return;
+    }
+  } catch {
+    status.textContent = 'Could not load publication settings. Reload the page and try again.';
+    return;
+  }
+  login.hidden = false;
+  updateLoginMode();
+  status.textContent = '';
+}
+
+initializePublishing();
