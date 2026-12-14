@@ -502,3 +502,7 @@ nav a[aria-current="page"] { color: var(--blue); text-decoration: underline; tex
   #admin-editor > :is(.admin-calendar, .admin-toolbar) { grid-column: 1 / -1; }
   .live-event-preview { align-self: start; position: sticky; top: 92px; margin-top: 24px; max-height: calc(100dvh - 112px); overflow: auto; }
 }
+
+#markdown-dialog > .admin-form { display: grid; justify-content: stretch; }
+.event-description pre { overflow: auto; padding: 12px; background: var(--ivory); white-space: pre; }
+.event-description blockquote { margin: .7em 0; padding-inline-start: 1em; border-inline-start: 2px solid var(--line); }

@@ -1,4 +1,4 @@
-import { cleanEventMarkup, fillEventDescription, safeEventLink } from './event-description.js';
+import { cleanEventMarkup, fillEventDescription, markdownToEventMarkup, safeEventLink } from './event-description.js?v=2';
 import { eventId } from './event-data.js';
 import { mountCalendar } from './event-calendar.js';
 
@@ -116,6 +116,53 @@ descriptionEditor.addEventListener('paste', event => {
   document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
 });
 descriptionEditor.addEventListener('drop', event => event.preventDefault());
+
+const markdownDialog = document.querySelector('#markdown-dialog');
+const markdownForm = document.querySelector('#markdown-form');
+const markdownStatus = document.querySelector('#markdown-status');
+
+document.querySelector('#admin-markdown').addEventListener('click', () => {
+  rememberSelection();
+  markdownForm.reset();
+  markdownStatus.textContent = '';
+  markdownDialog.showModal();
+});
+document.querySelector('#markdown-cancel').addEventListener('click', () => markdownDialog.close());
+markdownForm.elements.file.addEventListener('change', async () => {
+  const file = markdownForm.elements.file.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 80000) throw new Error('Choose a Markdown file under 80 KB.');
+    const source = await file.text();
+    if (source.length > 20000) throw new Error('The Markdown file contains more than 20,000 characters.');
+    if (markdownDialog.open && markdownForm.elements.file.files[0] === file) {
+      markdownForm.elements.markdown.value = source;
+      markdownStatus.textContent = '';
+    }
+  } catch (error) {
+    markdownStatus.textContent = error.message;
+  }
+});
+markdownForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const source = markdownForm.elements.markdown.value.trim();
+  if (!source) return;
+  const markup = document.createElement('div');
+  markup.append(markdownToEventMarkup(source));
+  markdownDialog.close();
+  descriptionEditor.focus();
+  const selection = window.getSelection();
+  const position = editorSelection && descriptionEditor.contains(editorSelection.commonAncestorContainer)
+    ? editorSelection : document.createRange();
+  if (position !== editorSelection) {
+    position.selectNodeContents(descriptionEditor);
+    position.collapse(false);
+  }
+  selection.removeAllRanges();
+  selection.addRange(position);
+  document.execCommand('insertHTML', false, markup.innerHTML);
+  renderPreview(livePreview);
+});
 
 function renderPreview(target) {
   const existing = snapshot.content.activities.find(event => eventId(event) === picker.value);

@@ -1,4 +1,4 @@
-import { fillEventDescription } from './event-description.js';
+import { fillEventDescription } from './event-description.js?v=2';
 import { eventId } from './event-data.js';
 import { calendarFile, mountCalendar } from './event-calendar.js';
 

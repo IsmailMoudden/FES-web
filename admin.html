@@ -9,9 +9,9 @@
   <title>Event admin · FES EPFL</title>
   <link rel="icon" href="media/favicon-2.png" type="image/png">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <script type="module" src="site.js?v=6"></script>
-  <script type="module" src="admin.js?v=10"></script>
+  <script type="module" src="admin.js?v=11"></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -63,6 +63,7 @@
             <button type="button" data-command="insertOrderedList">Numbered list</button>
             <button type="button" data-command="createLink">Link</button>
             <button type="button" data-command="unlink">Remove link</button>
+            <button type="button" id="admin-markdown">Insert Markdown</button>
           </div>
           <div id="description-editor" class="event-description" contenteditable="true" role="textbox" aria-multiline="true" aria-required="true" aria-labelledby="description-label"></div>
         </div>
@@ -79,6 +80,16 @@
         <div id="live-preview-body"></div>
       </section>
     </div>
+    <dialog id="markdown-dialog" class="event-preview" aria-labelledby="markdown-heading">
+      <h2 id="markdown-heading">Insert Markdown</h2>
+      <form id="markdown-form" class="admin-form">
+        <label class="admin-wide">Paste Markdown <textarea name="markdown" rows="8" required maxlength="20000"></textarea></label>
+        <label class="admin-wide">Or open a file <input type="file" name="file" accept=".md,.markdown,text/markdown,text/plain"></label>
+        <p class="admin-wide" id="markdown-status" role="status"></p>
+        <button type="button" id="markdown-cancel">Cancel</button>
+        <button type="submit">Insert formatted text</button>
+      </form>
+    </dialog>
     <dialog id="preview-dialog" class="event-preview" aria-labelledby="preview-heading">
       <form method="dialog"><button type="submit">Close preview</button></form>
       <p class="eyebrow">Preview · unpublished changes</p>
