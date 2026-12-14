@@ -58,7 +58,6 @@ h2 { font-size: clamp(41px, 5vw, 74px); line-height: 1.03; }
 .brand { display: inline-flex; align-items: center; gap: 10px; line-height: 1; font-weight: 700; }
 .brand-mark { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; width: 112px; height: 54px; overflow: hidden; }
 .brand-mark img { width: 220px; max-width: none; height: 55px; grid-area: 1 / 1; justify-self: center; }
-.home .header:not(.header-scrolled) .brand-mark img { filter: brightness(0) invert(1); }
 .brand-epfl { border-left: 1px solid var(--line); padding-left: 10px; color: var(--blue); font-size: 11px; letter-spacing: .06em; }
 
 nav { display: flex; align-items: center; gap: clamp(20px, 3vw, 48px); font-size: 14px; font-weight: 600; }
