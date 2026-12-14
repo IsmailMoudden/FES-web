@@ -58,25 +58,87 @@ fields.namedItem('status').addEventListener('change', () => {
   fields.date.required = fields.namedItem('status').value === 'upcoming';
 });
 
+const vaultKey = 'fes-admin-vault-v1';
+const passwordInput = login.elements.password;
+const confirmationInput = login.elements.confirmation;
+const tokenInput = login.elements.token;
+const forget = document.querySelector('#admin-forget');
+const encoder = new TextEncoder();
+
+function updateLoginMode() {
+  const configured = localStorage.getItem(vaultKey) !== null;
+  document.querySelector('#admin-token-field').hidden = configured;
+  document.querySelector('#admin-confirm-field').hidden = configured;
+  tokenInput.required = confirmationInput.required = !configured;
+  passwordInput.minLength = configured ? 0 : 12;
+  passwordInput.autocomplete = configured ? 'current-password' : 'new-password';
+  login.querySelector('button').textContent = configured ? 'Unlock admin' : 'Set password and connect';
+  document.querySelector('#admin-login-help').textContent = configured
+    ? 'Enter your password to unlock the GitHub credential saved on this browser.'
+    : 'Enter a GitHub token once, then choose a password of at least 12 characters. Three unrelated words can make it easier to remember.';
+  forget.hidden = !configured;
+}
+updateLoginMode();
+
+async function passwordKey(password, salt) {
+  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 },
+    material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+
+async function saveCredential(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await passwordKey(password, salt);
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(token));
+  localStorage.setItem(vaultKey, JSON.stringify({
+    salt: [...salt], iv: [...iv], encrypted: [...new Uint8Array(encrypted)]
+  }));
+}
+
+async function unlockCredential(saved, password) {
+  try {
+    const { salt, iv, encrypted } = JSON.parse(saved);
+    const key = await passwordKey(password, new Uint8Array(salt));
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(iv) }, key, new Uint8Array(encrypted));
+    return new TextDecoder().decode(plain);
+  } catch {
+    throw new Error('Incorrect password or unreadable saved credential.');
+  }
+}
+
 login.addEventListener('submit', async event => {
   event.preventDefault();
   const button = login.querySelector('button');
-  button.disabled = true;
-  token = login.elements.token.value.trim();
+  const saved = localStorage.getItem(vaultKey);
+  const password = passwordInput.value;
+  if (!saved && password !== confirmationInput.value) {
+    status.textContent = 'The passwords do not match.';
+    return;
+  }
+  button.disabled = forget.disabled = true;
+  const enteredToken = tokenInput.value.trim();
   login.reset();
+  status.textContent = 'Connecting to GitHub…';
   try {
+    token = saved ? await unlockCredential(saved, password) : enteredToken;
     const repository = await request('');
     if (!repository.permissions?.push) throw new Error('This GitHub account needs write access to FES-web.');
     snapshot = await loadSnapshot();
+    if (!saved) await saveCredential(password);
     refreshPicker();
     login.hidden = true;
+    forget.hidden = true;
     editor.hidden = false;
     status.textContent = 'Connected to GitHub.';
   } catch (error) {
     token = undefined;
     status.textContent = error.message;
+    passwordInput.focus();
   } finally {
-    button.disabled = false;
+    button.disabled = forget.disabled = false;
   }
 });
 
@@ -87,8 +149,18 @@ logout.addEventListener('click', () => {
   picker.replaceChildren();
   editor.hidden = true;
   login.hidden = false;
+  updateLoginMode();
   status.textContent = 'Signed out.';
-  login.elements.token.focus();
+  passwordInput.focus();
+});
+
+forget.addEventListener('click', () => {
+  if (!window.confirm('Reset the saved credential? You will need your GitHub token to set a new password.')) return;
+  localStorage.removeItem(vaultKey);
+  login.reset();
+  updateLoginMode();
+  status.textContent = 'Reset complete. Enter a GitHub token and choose a new password.';
+  tokenInput.focus();
 });
 
 async function uploadImage(file) {

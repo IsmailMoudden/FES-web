@@ -27,7 +27,7 @@ Ouvrir `http://localhost:3000/`. Pour déployer, servir le contenu du dépôt co
 ## Administration des événements sur GitHub Pages
 
 1. Avec un compte disposant d’un accès en écriture au dépôt FES-web, créez un [jeton GitHub à granularité fine](https://github.com/settings/personal-access-tokens/new). Sélectionnez uniquement `IsmailMoudden/FES-web`, accordez **Contents → Read and write** et définissez une expiration.
-2. Ouvrez [Event admin](https://ismailmoudden.github.io/FES-web/admin.html). Saisissez le jeton dans le champ masqué. GitHub vérifie les droits lors des écritures et le jeton reste en mémoire jusqu’à la déconnexion ou la fermeture de la page.
+2. Ouvrez [Event admin](https://ismailmoudden.github.io/FES-web/admin.html), saisissez le jeton une fois et choisissez un mot de passe d’au moins 12 caractères. Le navigateur enregistre le jeton sous forme chiffrée. Pour les connexions suivantes, seul le mot de passe est nécessaire sur ce navigateur. Utilisez **Reset password on this browser** pour remplacer le mot de passe ou le jeton. Un autre navigateur nécessite sa propre configuration.
 3. Choisissez **New event**, ajoutez une date et une couverture, laissez le statut **Upcoming** et cliquez sur **Save and publish**.
 4. Après l’événement, sélectionnez-le, choisissez **Completed**, ajoutez le résumé et les photos, puis publiez. L’événement quitte la section à venir et rejoint les archives. Les photos figurent sur sa page dédiée.
 

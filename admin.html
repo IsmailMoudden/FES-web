@@ -11,7 +11,7 @@
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=5">
   <script type="module" src="site.js?v=5"></script>
-  <script type="module" src="admin.js"></script>
+  <script type="module" src="admin.js?v=2"></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -32,11 +32,14 @@
 
   <main id="main" class="frame page-intro admin">
     <h1>Event admin</h1>
-    <p>Use a fine-grained GitHub token with Contents read and write access to FES-web as your password.</p>
+    <p id="admin-login-help"></p>
     <form id="admin-login" class="admin-form">
-      <label>GitHub access token <input name="token" type="password" required autocomplete="off"></label>
-      <button class="primary-link" type="submit">Connect to GitHub</button>
+      <label id="admin-token-field">GitHub access token <input name="token" type="password" autocomplete="off"></label>
+      <label>Admin password <input name="password" type="password" required></label>
+      <label id="admin-confirm-field">Confirm password <input name="confirmation" type="password" autocomplete="new-password"></label>
+      <button class="primary-link" type="submit">Unlock admin</button>
     </form>
+    <button type="button" id="admin-forget" class="inline-link">Reset password on this browser</button>
     <p id="admin-status" role="status"></p>
     <div id="admin-editor" hidden>
       <div class="admin-toolbar">
