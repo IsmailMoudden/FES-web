@@ -145,6 +145,14 @@ async function publish(payload) {
     if (typeof payload[key] !== 'string' || payload[key].length > max) throw problem(400, `Check the ${key} field.`);
     event[key] = payload[key].trim();
   }
+  if (payload.summary !== undefined) {
+    if (typeof payload.summary !== 'string' || payload.summary.length > 220) {
+      throw problem(400, 'The summary must be 220 characters or fewer.');
+    }
+    const summary = payload.summary.trim();
+    if (summary) event.summary = summary;
+    else delete event.summary;
+  }
   if (payload.richDescription !== undefined) {
     if (typeof payload.richDescription !== 'string' || payload.richDescription.length > 20000) {
       throw problem(400, 'The formatted description is too long.');

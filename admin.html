@@ -10,8 +10,8 @@
   <link rel="icon" href="media/favicon-2.png" type="image/png">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=10">
-  <script type="module" src="site.js?v=9"></script>
-  <script type="module" src="admin.js?v=12"></script>
+  <script type="module" src="site.js?v=10"></script>
+  <script type="module" src="admin.js?v=13"></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -52,6 +52,10 @@
         <label>Location <input name="location" maxlength="160"></label>
         <label>Category <select name="tag"><option>Professional</option><option>Workshop</option><option>Education</option><option>Social</option><option>Events</option></select></label>
         <p id="event-date-status"></p>
+        <label class="admin-wide">Summary (optional)
+          <input name="summary" maxlength="220" aria-describedby="summary-help">
+          <small id="summary-help">Shown on event cards. The full description appears on the event page.</small>
+        </label>
         <div class="admin-wide">
           <p id="description-label"><strong>Description or recap</strong></p>
           <div class="description-toolbar" role="group" aria-label="Text formatting">

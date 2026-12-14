@@ -210,7 +210,8 @@ function renderEventArchive(activities) {
       button.setAttribute('aria-controls', details.id);
       button.append(label, symbol);
       title.append(button);
-      details.append(element('p', '', activity.description), photo(activity.image, 'event-photo'), eventLink(activity, 'View event ↗'));
+      if (activity.summary) details.append(element('p', '', activity.summary));
+      details.append(photo(activity.image, 'event-photo'), eventLink(activity, 'View event ↗'));
       entry.append(title, details);
       return { activity, entry, button, symbol, details };
     });
@@ -351,8 +352,9 @@ function renderUpcoming(activities) {
     const location = activity.location ? ` · ${activity.location}` : '';
     const meta = element('p', 'eyebrow');
     meta.append(date, location);
-    copy.append(meta, element('h3', '', activity.title), element('p', '', activity.description), eventLink(activity, 'Event details ↗'));
-    copy.append(addToCalendar(activity));
+    copy.append(meta, element('h3', '', activity.title));
+    if (activity.summary) copy.append(element('p', '', activity.summary));
+    copy.append(eventLink(activity, 'Event details ↗'), addToCalendar(activity));
     card.append(photo(activity.image, 'upcoming-cover'), copy);
     list.append(card);
   }
@@ -399,10 +401,10 @@ function renderEventGallery(activities) {
     const details = element('div', 'gallery-details');
     details.append(
       element('p', 'event-category', activity.tag),
-      element('h3', '', activity.title),
-      element('p', 'gallery-summary', activity.description),
-      eventLink(activity, 'View event ↗')
+      element('h3', '', activity.title)
     );
+    if (activity.summary) details.append(element('p', 'gallery-summary', activity.summary));
+    details.append(eventLink(activity, 'View event ↗'));
     card.append(picture, details);
     gallery.append(card);
   }

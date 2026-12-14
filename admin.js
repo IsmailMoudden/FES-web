@@ -39,7 +39,7 @@ function refreshPicker(selected = '') {
 function fillForm() {
   const event = snapshot.content.activities.find(item => eventId(item) === picker.value);
   form.reset();
-  for (const key of ['title', 'date', 'location', 'tag']) {
+  for (const key of ['title', 'date', 'location', 'tag', 'summary']) {
     if (event?.[key]) fields.namedItem(key).value = event[key];
   }
   deleteButton.hidden = !event;
@@ -264,7 +264,7 @@ form.addEventListener('submit', async event => {
   saveStatus.textContent = 'Saving event…';
   try {
     const payload = { revision: snapshot.revision, id: picker.value, description, richDescription: formatted.innerHTML };
-    for (const key of ['title', 'date', 'location', 'tag']) payload[key] = data.get(key).trim();
+    for (const key of ['title', 'date', 'location', 'tag', 'summary']) payload[key] = data.get(key).trim();
     payload.status = isUpcoming(payload) ? 'upcoming' : 'completed';
     if (cover) payload.cover = await encodeImage(cover);
     payload.photos = [];
