@@ -1,49 +1,14 @@
 import { eventId } from './event-data.js';
 import { mountCalendar } from './event-calendar.js';
 
-const api = 'https://api.github.com/repos/IsmailMoudden/FES-web';
-const login = document.querySelector('#admin-login');
 const editor = document.querySelector('#admin-editor');
 const form = document.querySelector('#admin-form');
 const picker = document.querySelector('#admin-event');
 const status = document.querySelector('#admin-status');
 const saveStatus = document.querySelector('#admin-save-status');
 const saveButton = form.querySelector('button[type="submit"]');
-const logout = document.querySelector('#admin-logout');
 const fields = form.elements;
-let token;
 let snapshot;
-let railwayMode = false;
-
-async function request(path, method = 'GET', body, accept = 'application/vnd.github+json') {
-  const response = await fetch(api + path, {
-    method,
-    redirect: 'error',
-    headers: { Authorization: `Bearer ${token}`, Accept: accept, 'Content-Type': 'application/json' },
-    body: body && JSON.stringify(body)
-  });
-  if (!response.ok) {
-    if (response.status === 401) throw new Error('GitHub rejected the token. Sign out and reset the credential with a valid token.');
-    if ([403, 404].includes(response.status) && method !== 'GET') {
-      throw new Error(`GitHub blocked publication (HTTP ${response.status}). The GitHub account and token both need write access to FES-web.`);
-    }
-    if (method === 'PATCH' && [409, 422].includes(response.status)) {
-      throw new Error('GitHub could not update main. If someone else published just now, retry with this form still open.');
-    }
-    throw new Error(`GitHub returned HTTP ${response.status}. The changes have not been confirmed.`);
-  }
-  return response.json();
-}
-
-async function loadSnapshot() {
-  const ref = await request('/git/ref/heads/main');
-  const head = ref.object.sha;
-  const [commit, content] = await Promise.all([
-    request(`/git/commits/${head}`),
-    request(`/contents/content.json?ref=${head}`, 'GET', undefined, 'application/vnd.github.raw+json')
-  ]);
-  return { head, tree: commit.tree.sha, content };
-}
 
 function refreshPicker(selected = '') {
   picker.replaceChildren(new Option('New event', ''), ...snapshot.content.activities.map(event =>
@@ -75,111 +40,6 @@ picker.addEventListener('change', () => {
 });
 fields.namedItem('status').addEventListener('change', () => {
   fields.date.required = fields.namedItem('status').value === 'upcoming';
-});
-
-const vaultKey = 'fes-admin-vault-v1';
-const passwordInput = login.elements.password;
-const confirmationInput = login.elements.confirmation;
-const tokenInput = login.elements.token;
-const forget = document.querySelector('#admin-forget');
-const encoder = new TextEncoder();
-
-function updateLoginMode() {
-  const configured = localStorage.getItem(vaultKey) !== null;
-  document.querySelector('#admin-token-field').hidden = configured;
-  document.querySelector('#admin-confirm-field').hidden = configured;
-  tokenInput.required = confirmationInput.required = !configured;
-  passwordInput.minLength = configured ? 0 : 12;
-  passwordInput.autocomplete = configured ? 'current-password' : 'new-password';
-  login.querySelector('button').textContent = configured ? 'Unlock admin' : 'Set password and connect';
-  document.querySelector('#admin-login-help').textContent = configured
-    ? 'Enter your password to unlock the GitHub credential saved on this browser.'
-    : 'Enter a GitHub token once, then choose a password of at least 12 characters. Three unrelated words can make it easier to remember.';
-  forget.hidden = !configured;
-}
-
-async function passwordKey(password, salt) {
-  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 },
-    material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
-  );
-}
-
-async function saveCredential(password) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await passwordKey(password, salt);
-  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(token));
-  localStorage.setItem(vaultKey, JSON.stringify({
-    salt: [...salt], iv: [...iv], encrypted: [...new Uint8Array(encrypted)]
-  }));
-}
-
-async function unlockCredential(saved, password) {
-  try {
-    const { salt, iv, encrypted } = JSON.parse(saved);
-    const key = await passwordKey(password, new Uint8Array(salt));
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(iv) }, key, new Uint8Array(encrypted));
-    return new TextDecoder().decode(plain);
-  } catch {
-    throw new Error('Incorrect password or unreadable saved credential.');
-  }
-}
-
-login.addEventListener('submit', async event => {
-  event.preventDefault();
-  const button = login.querySelector('button');
-  const saved = localStorage.getItem(vaultKey);
-  const password = passwordInput.value;
-  if (!saved && password !== confirmationInput.value) {
-    status.textContent = 'The passwords do not match.';
-    return;
-  }
-  button.disabled = forget.disabled = true;
-  const enteredToken = tokenInput.value.trim();
-  login.reset();
-  status.textContent = 'Connecting to GitHub…';
-  try {
-    token = saved ? await unlockCredential(saved, password) : enteredToken;
-    const repository = await request('');
-    if (!repository.permissions?.push) throw new Error('This GitHub account needs write access to FES-web.');
-    snapshot = await loadSnapshot();
-    if (!saved) await saveCredential(password);
-    refreshPicker();
-    login.hidden = true;
-    forget.hidden = true;
-    editor.hidden = false;
-    status.textContent = 'Connected to GitHub.';
-  } catch (error) {
-    token = undefined;
-    status.textContent = error.message;
-    passwordInput.focus();
-  } finally {
-    button.disabled = forget.disabled = false;
-  }
-});
-
-logout.addEventListener('click', () => {
-  token = undefined;
-  snapshot = undefined;
-  form.reset();
-  picker.replaceChildren();
-  editor.hidden = true;
-  saveStatus.textContent = '';
-  login.hidden = false;
-  updateLoginMode();
-  status.textContent = 'Signed out.';
-  passwordInput.focus();
-});
-
-forget.addEventListener('click', () => {
-  if (!window.confirm('Reset the saved credential? You will need your GitHub token to set a new password.')) return;
-  localStorage.removeItem(vaultKey);
-  login.reset();
-  updateLoginMode();
-  status.textContent = 'Reset complete. Enter a GitHub token and choose a new password.';
-  tokenInput.focus();
 });
 
 const previewDialog = document.querySelector('#preview-dialog');
@@ -249,12 +109,6 @@ async function encodeImage(file) {
   return canvas.toDataURL('image/jpeg', .85).split(',')[1];
 }
 
-async function uploadImage(file) {
-  const content = await encodeImage(file);
-  const blob = await request('/git/blobs', 'POST', { content, encoding: 'base64' });
-  return { path: `media/events/${crypto.randomUUID()}.jpg`, mode: '100644', type: 'blob', sha: blob.sha };
-}
-
 form.addEventListener('invalid', () => {
   const firstInvalid = form.querySelector(':invalid');
   const label = firstInvalid?.labels?.[0]?.childNodes[0]?.textContent.trim();
@@ -270,107 +124,54 @@ form.addEventListener('submit', async event => {
     saveStatus.textContent = 'Choose up to eight additional photos per save.';
     return;
   }
-  saveButton.disabled = picker.disabled = logout.disabled = true;
+  saveButton.disabled = picker.disabled = true;
   saveButton.textContent = 'Publishing…';
-  saveStatus.textContent = railwayMode ? 'Saving event…' : 'Saving to GitHub…';
+  saveStatus.textContent = 'Saving event…';
   try {
-    if (railwayMode) {
-      const payload = { revision: snapshot.revision, id: picker.value };
-      for (const key of ['title', 'date', 'location', 'tag', 'status', 'description']) payload[key] = data.get(key).trim();
-      if (cover) payload.cover = await encodeImage(cover);
-      payload.photos = [];
-      for (const file of photos) payload.photos.push(await encodeImage(file));
-      const response = await fetch('api/events', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Publication failed.');
-      snapshot = result;
-      refreshPicker(result.id);
-      const link = document.createElement('a');
-      link.href = `event.html?id=${encodeURIComponent(result.id)}`;
-      link.textContent = 'View the published event';
-      saveStatus.replaceChildren('Published. ', link);
-      return;
-    }
-    const latest = await loadSnapshot();
-    if (picker.value && latest.head !== snapshot.head) {
-      const before = snapshot.content.activities.find(item => eventId(item) === picker.value);
-      const current = latest.content.activities.find(item => eventId(item) === picker.value);
-      if (JSON.stringify(before) !== JSON.stringify(current)) {
-        throw new Error('This event changed on GitHub. Copy your edits before signing out, then reopen the latest version.');
-      }
-    }
-    const content = structuredClone(latest.content);
-    const index = content.activities.findIndex(item => eventId(item) === picker.value);
-    if (index === -1 && !cover) throw new Error('Choose a cover image for the new event.');
-    const previous = content.activities[index];
-    const id = previous ? eventId(previous) : crypto.randomUUID();
-    const activity = { ...previous, id };
-    for (const key of ['title', 'date', 'location', 'tag', 'status', 'description']) {
-      activity[key] = data.get(key).trim();
-    }
-    if (!activity.title || !activity.description) throw new Error('Enter a title and description.');
-    const images = [];
-    if (cover) {
-      const image = await uploadImage(cover);
-      activity.image = image.path;
-      images.push(image);
-    }
-    activity.photos = [...(previous?.photos ?? [])];
-    for (const file of photos) {
-      const image = await uploadImage(file);
-      images.push(image);
-      activity.photos.push(image.path);
-    }
-    if (index === -1) content.activities.unshift(activity);
-    else content.activities[index] = activity;
-    const tree = await request('/git/trees', 'POST', {
-      base_tree: latest.tree,
-      tree: [...images, { path: 'content.json', mode: '100644', type: 'blob', content: JSON.stringify(content, null, 2) + '\n' }]
+    const payload = { revision: snapshot.revision, id: picker.value };
+    for (const key of ['title', 'date', 'location', 'tag', 'status', 'description']) payload[key] = data.get(key).trim();
+    if (cover) payload.cover = await encodeImage(cover);
+    payload.photos = [];
+    for (const file of photos) payload.photos.push(await encodeImage(file));
+    const response = await fetch('api/events', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
     });
-    const commit = await request('/git/commits', 'POST', {
-      message: `Update FES event: ${activity.title}`, tree: tree.sha, parents: [latest.head]
-    });
-    await request('/git/refs/heads/main', 'PATCH', { sha: commit.sha, force: false });
-    snapshot = { content, tree: tree.sha, head: commit.sha };
-    refreshPicker(id);
-    const commitLink = document.createElement('a');
-    commitLink.href = `https://github.com/IsmailMoudden/FES-web/commit/${commit.sha}`;
-    commitLink.textContent = 'View the GitHub commit';
-    saveStatus.replaceChildren('Saved to GitHub. The public site updates after deployment. ', commitLink);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Publication failed.');
+    snapshot = result;
+    refreshPicker(result.id);
+    const link = document.createElement('a');
+    link.href = `event.html?id=${encodeURIComponent(result.id)}`;
+    link.textContent = 'View the published event';
+    saveStatus.replaceChildren('Published. ', link);
   } catch (error) {
     saveStatus.textContent = error.message;
   } finally {
-    saveButton.disabled = picker.disabled = logout.disabled = false;
+    saveButton.disabled = picker.disabled = false;
     saveButton.textContent = 'Save and publish';
   }
 });
 
 async function initializePublishing() {
-  status.textContent = 'Loading publication settings…';
+  status.textContent = 'Loading events…';
   try {
     const response = await fetch('api/publishing', { headers: { Accept: 'application/json' } });
-    if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-      railwayMode = true;
-      snapshot = await response.json();
-      if (!snapshot.enabled) {
-        status.textContent = 'Publishing is disabled on this deployment.';
-        return;
-      }
-      refreshPicker();
-      logout.hidden = true;
-      editor.hidden = false;
-      status.textContent = 'Anyone can publish or edit events on this deployment.';
+    if (response.status === 404) {
+      status.textContent = 'To publish events, open this page on the Railway-hosted site.';
       return;
     }
+    if (!response.ok) throw new Error('Could not load the editor.');
+    snapshot = await response.json();
+    if (!snapshot.enabled) {
+      status.textContent = 'Publishing is disabled on this deployment.';
+      return;
+    }
+    refreshPicker();
+    editor.hidden = false;
+    status.textContent = 'Anyone with this page can create or edit events.';
   } catch {
-    status.textContent = 'Could not load publication settings. Reload the page and try again.';
-    return;
+    status.textContent = 'Could not load events. Reload the page and try again.';
   }
-  login.hidden = false;
-  updateLoginMode();
-  status.textContent = '';
 }
 
 initializePublishing();
