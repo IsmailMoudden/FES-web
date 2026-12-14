@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { eventId } from './event-data.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -14,6 +14,60 @@ const enabled = process.env.PUBLIC_PUBLISH === 'true';
 if (process.env.RAILWAY_ENVIRONMENT_ID && enabled && !volume) {
   throw new Error('Attach a Railway volume before enabling public publishing.');
 }
+const adminPassword = process.env.ADMIN_PASSWORD ?? '';
+const adminReady = enabled && adminPassword.length >= 12;
+const secureCookie = Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
+const cookieName = secureCookie ? '__Host-fes-admin' : 'fes-admin';
+const sessionLifetime = 8 * 60 * 60;
+const sessions = new Map();
+let failures = 0;
+let failureWindow = 0;
+
+function sessionToken(request) {
+  return (request.headers.cookie ?? '').split(';').map(part => part.trim())
+    .find(part => part.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+}
+
+function signedIn(request) {
+  return adminReady && (sessions.get(sessionToken(request)) ?? 0) > Date.now();
+}
+
+function setSessionCookie(response, token, maxAge) {
+  response.setHeader('Set-Cookie', `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookie ? '; Secure' : ''}`);
+}
+
+function checkSameSite(request) {
+  const origin = request.headers.origin;
+  if (request.headers['sec-fetch-site'] === 'cross-site' || (origin && (!URL.canParse(origin) || new URL(origin).host !== request.headers.host))) {
+    throw problem(403, 'Open the editor directly on this site.');
+  }
+}
+
+async function signIn(request, response) {
+  if (!adminReady) throw problem(503, 'Set ADMIN_PASSWORD to at least 12 characters to enable the admin.');
+  checkSameSite(request);
+  const { password } = (await body(request, 4096)) ?? {};
+  const now = Date.now();
+  if (now >= failureWindow) {
+    failureWindow = now + 60_000;
+    failures = 0;
+  }
+  if (failures >= 12) throw problem(429, 'Too many attempts. Try again in a minute.');
+  const digest = value => createHash('sha256').update(value).digest();
+  if (typeof password !== 'string' || !timingSafeEqual(digest(password), digest(adminPassword))) {
+    failures++;
+    throw problem(401, 'Incorrect admin password.');
+  }
+  sessions.delete(sessionToken(request));
+  for (const [token, expires] of sessions) {
+    if (expires <= now) sessions.delete(token);
+  }
+  const token = randomBytes(32).toString('base64url');
+  sessions.set(token, now + sessionLifetime * 1000);
+  setSessionCookie(response, token, sessionLifetime);
+  return send(response, 200, '{}');
+}
+
 const initial = JSON.parse(await readFile(resolve(root, 'content.json'), 'utf8'));
 await mkdir(uploads, { recursive: true });
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -25,7 +79,7 @@ function problem(code, message) {
 function send(response, code, content, type = 'application/json') {
   response.writeHead(code, {
     'Content-Type': type, 'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': 'no-cache'
+    'Cache-Control': response.getHeader('Cache-Control') ?? 'no-cache'
   });
   response.end(content);
 }
@@ -41,11 +95,10 @@ async function current() {
   return { content: { ...initial, activities }, revision: createHash('sha256').update(JSON.stringify(activities)).digest('hex') };
 }
 
-async function body(request) {
+async function body(request, max = 12 * 1024 * 1024) {
   if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] ?? '')) {
     throw problem(415, 'Send event data as JSON.');
   }
-  const max = 12 * 1024 * 1024;
   if (Number(request.headers['content-length']) > max) throw problem(413, 'The upload is too large.');
   let size = 0;
   const chunks = [];
@@ -127,12 +180,22 @@ let writes = Promise.resolve();
 const server = createServer(async (request, response) => {
   try {
     const path = new URL(request.url, 'http://localhost').pathname;
+    if (path.startsWith('/api/')) response.setHeader('Cache-Control', 'no-store');
     if (path === '/api/publishing' && request.method === 'GET') {
-      return send(response, 200, JSON.stringify({ enabled, ...await current() }));
+      const authenticated = signedIn(request);
+      return send(response, 200, JSON.stringify({ enabled, configured: adminReady, authenticated, ...(authenticated ? await current() : {}) }));
+    }
+    if (path === '/api/admin/login' && request.method === 'POST') return await signIn(request, response);
+    if (path === '/api/admin/logout' && request.method === 'POST') {
+      checkSameSite(request);
+      sessions.delete(sessionToken(request));
+      setSessionCookie(response, '', 0);
+      return send(response, 200, '{}');
     }
     if (path === '/api/events' && request.method === 'POST') {
       if (!enabled) throw problem(403, 'Publishing is disabled on this deployment.');
-      if (request.headers['sec-fetch-site'] === 'cross-site') throw problem(403, 'Open the editor directly on this site.');
+      checkSameSite(request);
+      if (!signedIn(request)) throw problem(401, 'Your admin session expired. Open the admin in another tab and sign in, then retry here.');
       const payload = await body(request);
       const save = writes.then(() => publish(payload));
       writes = save.catch(() => {});

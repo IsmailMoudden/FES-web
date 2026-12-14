@@ -2,6 +2,8 @@ import { eventId } from './event-data.js';
 import { mountCalendar } from './event-calendar.js';
 
 const editor = document.querySelector('#admin-editor');
+const login = document.querySelector('#admin-login');
+const logout = document.querySelector('#admin-logout');
 const form = document.querySelector('#admin-form');
 const picker = document.querySelector('#admin-event');
 const status = document.querySelector('#admin-status');
@@ -124,7 +126,7 @@ form.addEventListener('submit', async event => {
     saveStatus.textContent = 'Choose up to eight additional photos per save.';
     return;
   }
-  saveButton.disabled = picker.disabled = true;
+  saveButton.disabled = picker.disabled = logout.disabled = true;
   saveButton.textContent = 'Publishing…';
   saveStatus.textContent = 'Saving event…';
   try {
@@ -147,7 +149,7 @@ form.addEventListener('submit', async event => {
   } catch (error) {
     saveStatus.textContent = error.message;
   } finally {
-    saveButton.disabled = picker.disabled = false;
+    saveButton.disabled = picker.disabled = logout.disabled = false;
     saveButton.textContent = 'Save and publish';
   }
 });
@@ -166,12 +168,53 @@ async function initializePublishing() {
       status.textContent = 'Publishing is disabled on this deployment.';
       return;
     }
-    refreshPicker();
-    editor.hidden = false;
-    status.textContent = 'Anyone with this page can create or edit events.';
+    if (!snapshot.configured) {
+      status.textContent = 'The site owner must set ADMIN_PASSWORD in Railway before publishing.';
+      return;
+    }
+    editor.hidden = !snapshot.authenticated;
+    login.hidden = snapshot.authenticated;
+    status.textContent = snapshot.authenticated ? '' : 'Enter the admin password to publish events.';
+    if (snapshot.authenticated) refreshPicker();
   } catch {
     status.textContent = 'Could not load events. Reload the page and try again.';
   }
 }
+
+login.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = login.querySelector('button');
+  button.disabled = true;
+  try {
+    const response = await fetch('api/admin/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: login.elements.password.value })
+    });
+    login.reset();
+    if (!response.ok) throw new Error((await response.json()).error);
+    await initializePublishing();
+  } catch (error) {
+    status.textContent = error.message;
+    login.elements.password.focus();
+  } finally {
+    button.disabled = false;
+  }
+});
+
+logout.addEventListener('click', async () => {
+  logout.disabled = true;
+  try {
+    const response = await fetch('api/admin/logout', { method: 'POST' });
+    if (!response.ok) throw new Error('Could not sign out. Try again.');
+    editor.hidden = true;
+    form.reset();
+    await initializePublishing();
+    login.elements.password.focus();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    logout.disabled = false;
+  }
+});
 
 initializePublishing();
