@@ -161,6 +161,22 @@ async function publish(payload) {
   event.photos = [...(previous?.photos ?? []), ...photos.map(prepare)];
   if (index < 0) content.activities.unshift(event);
   else content.activities[index] = event;
+  await storeActivities(content.activities, pictures);
+  return { id: event.id, ...await current() };
+}
+
+async function deleteEvent(payload) {
+  const { id, revision } = payload ?? {};
+  if (typeof id !== 'string' || !id) throw problem(400, 'Select an event to delete.');
+  const { content, revision: currentRevision } = await current();
+  if (revision !== currentRevision) throw problem(409, 'Events changed since you opened the admin. Reload before deleting.');
+  const remaining = content.activities.filter(event => eventId(event) !== id);
+  if (remaining.length === content.activities.length) throw problem(404, 'This event no longer exists.');
+  await storeActivities(remaining);
+  return current();
+}
+
+async function storeActivities(activities, pictures = []) {
   const temporary = `${statePath}.${randomUUID()}.tmp`;
   const written = [];
   try {
@@ -168,13 +184,12 @@ async function publish(payload) {
       written.push(path);
       await writeFile(path, data, { flag: 'wx' });
     }
-    await writeFile(temporary, JSON.stringify(content.activities), { flag: 'wx' });
+    await writeFile(temporary, JSON.stringify(activities), { flag: 'wx' });
     await rename(temporary, statePath);
   } catch (error) {
     await Promise.allSettled([...written, temporary].map(path => rm(path, { force: true })));
     throw error;
   }
-  return { id: event.id, ...await current() };
 }
 
 let writes = Promise.resolve();
@@ -193,13 +208,14 @@ const server = createServer(async (request, response) => {
       setSessionCookie(response, '', 0);
       return send(response, 200, '{}');
     }
-    if (path === '/api/events' && request.method === 'POST') {
+    if (path === '/api/events' && ['POST', 'DELETE'].includes(request.method)) {
       if (!enabled) throw problem(403, 'Publishing is disabled on this deployment.');
       if (!adminReady) throw problem(503, setupMessage);
       checkSameSite(request);
       if (!signedIn(request)) throw problem(401, 'Your admin session expired. Open the admin in another tab and sign in, then retry here.');
-      const payload = await body(request);
-      const save = writes.then(() => publish(payload));
+      const deleting = request.method === 'DELETE';
+      const payload = await body(request, deleting ? 4096 : undefined);
+      const save = writes.then(() => deleting ? deleteEvent(payload) : publish(payload));
       writes = save.catch(() => {});
       return send(response, 200, JSON.stringify(await save));
     }

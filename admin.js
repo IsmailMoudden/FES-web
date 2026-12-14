@@ -9,16 +9,24 @@ const picker = document.querySelector('#admin-event');
 const status = document.querySelector('#admin-status');
 const saveStatus = document.querySelector('#admin-save-status');
 const saveButton = form.querySelector('button[type="submit"]');
+const deleteButton = document.querySelector('#admin-delete');
 const fields = form.elements;
 let snapshot;
 
 function refreshPicker(selected = '') {
-  picker.replaceChildren(new Option('New event', ''), ...snapshot.content.activities.map(event =>
-    new Option(`${event.title} · ${event.status === 'upcoming' ? 'Upcoming' : 'Completed'}`, eventId(event))
-  ));
+  const upcoming = document.createElement('optgroup');
+  upcoming.label = 'Upcoming events';
+  const past = document.createElement('optgroup');
+  past.label = 'Past events';
+  for (const event of snapshot.content.activities) {
+    const group = event.status === 'upcoming' ? upcoming : past;
+    group.append(new Option(event.title, eventId(event)));
+  }
+  picker.replaceChildren(new Option('New event', ''), ...[upcoming, past].filter(group => group.children.length));
   picker.value = selected;
   fillForm();
   mountCalendar(document.querySelector('#admin-calendar'), snapshot.content.activities, event => {
+    if (picker.disabled) return;
     picker.value = eventId(event);
     fillForm();
     fields.title.focus();
@@ -32,6 +40,7 @@ function fillForm() {
     if (event?.[key]) fields.namedItem(key).value = event[key];
   }
   if (event && !event.status) fields.namedItem('status').value = 'completed';
+  deleteButton.hidden = !event;
   fields.cover.required = !event;
   fields.date.required = fields.namedItem('status').value === 'upcoming';
 }
@@ -126,7 +135,7 @@ form.addEventListener('submit', async event => {
     saveStatus.textContent = 'Choose up to eight additional photos per save.';
     return;
   }
-  saveButton.disabled = picker.disabled = logout.disabled = true;
+  saveButton.disabled = picker.disabled = logout.disabled = deleteButton.disabled = true;
   saveButton.textContent = 'Publishing…';
   saveStatus.textContent = 'Saving event…';
   try {
@@ -149,8 +158,32 @@ form.addEventListener('submit', async event => {
   } catch (error) {
     saveStatus.textContent = error.message;
   } finally {
-    saveButton.disabled = picker.disabled = logout.disabled = false;
+    saveButton.disabled = picker.disabled = logout.disabled = deleteButton.disabled = false;
     saveButton.textContent = 'Save and publish';
+  }
+});
+
+deleteButton.addEventListener('click', async () => {
+  const event = snapshot.content.activities.find(item => eventId(item) === picker.value);
+  if (!event || !window.confirm(`Delete “${event.title}” from the site?`)) return;
+  saveButton.disabled = picker.disabled = logout.disabled = deleteButton.disabled = true;
+  saveStatus.textContent = 'Deleting event…';
+  try {
+    const response = await fetch('api/events', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: eventId(event), revision: snapshot.revision })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not delete the event.');
+    snapshot = result;
+    refreshPicker();
+    saveStatus.textContent = 'Event deleted.';
+  } catch (error) {
+    saveStatus.textContent = error.message;
+  } finally {
+    saveButton.disabled = picker.disabled = logout.disabled = deleteButton.disabled = false;
+    if (deleteButton.hidden) picker.focus();
   }
 });
 
