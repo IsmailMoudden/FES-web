@@ -141,7 +141,8 @@ nav { display: flex; align-items: center; gap: clamp(20px, 3vw, 48px); font-size
 .contact-options p { font-size: 14px; }
 .footer { min-height: 98px; flex-wrap: wrap; gap: 10px 24px; padding-block: 22px 14px; font-size: 14px; }
 .footer-credit { flex: 0 0 100%; color: var(--muted); text-align: end; font-size: 12px; }
-.footer-credit a { text-decoration: underline; text-underline-offset: .15em; }
+.footer-credit a { display: inline-grid; width: 26px; height: 26px; place-items: center; vertical-align: middle; }
+.footer-credit svg { width: 14px; height: 14px; }
 
 @media (max-width: 1000px) {
   .team-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); }
