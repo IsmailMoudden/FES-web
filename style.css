@@ -55,7 +55,9 @@ h2 { font-size: clamp(41px, 5vw, 74px); line-height: 1.03; }
 
 .header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
 .header-row, .footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 73px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 31px; line-height: 1; font-weight: 700; letter-spacing: -.07em; }
+.brand { display: inline-flex; align-items: center; gap: 10px; line-height: 1; font-weight: 700; }
+.brand img { width: 38px; height: 42px; object-fit: contain; }
+.home .header:not(.header-scrolled) .brand img { padding: 4px; border-radius: 4px; background: var(--ivory); }
 .brand span { border-left: 1px solid var(--line); padding-left: 10px; color: var(--blue); font-size: 11px; letter-spacing: .06em; }
 nav { display: flex; align-items: center; gap: clamp(20px, 3vw, 48px); font-size: 14px; font-weight: 600; }
 .nav-contact { border: 1px solid var(--line); padding: 10px 16px; }
