@@ -11,12 +11,13 @@ const directory = resolve(root, volume || process.env.DATA_DIR || '.fes-data');
 const statePath = resolve(directory, 'activities.json');
 const uploads = resolve(directory, 'photos');
 const enabled = process.env.PUBLIC_PUBLISH === 'true';
-if (process.env.RAILWAY_ENVIRONMENT_ID && enabled && !volume) {
-  throw new Error('Attach a Railway volume before enabling public publishing.');
-}
-const adminPassword = process.env.ADMIN_PASSWORD ?? '';
-const adminReady = enabled && adminPassword.length >= 12;
 const secureCookie = Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
+const needsVolume = secureCookie && !volume;
+const adminPassword = process.env.ADMIN_PASSWORD ?? '';
+const setupMessage = needsVolume ? 'Attach a Railway volume to this service at /data, then redeploy.'
+  : 'Set ADMIN_PASSWORD to at least 12 characters to enable the admin.';
+const adminReady = enabled && !needsVolume && adminPassword.length >= 12;
+if (enabled && needsVolume) console.warn(`Publishing paused. ${setupMessage}`);
 const cookieName = secureCookie ? '__Host-fes-admin' : 'fes-admin';
 const sessionLifetime = 8 * 60 * 60;
 const sessions = new Map();
@@ -44,7 +45,7 @@ function checkSameSite(request) {
 }
 
 async function signIn(request, response) {
-  if (!adminReady) throw problem(503, 'Set ADMIN_PASSWORD to at least 12 characters to enable the admin.');
+  if (!adminReady) throw problem(503, setupMessage);
   checkSameSite(request);
   const { password } = (await body(request, 4096)) ?? {};
   const now = Date.now();
@@ -69,7 +70,7 @@ async function signIn(request, response) {
 }
 
 const initial = JSON.parse(await readFile(resolve(root, 'content.json'), 'utf8'));
-await mkdir(uploads, { recursive: true });
+if (adminReady) await mkdir(uploads, { recursive: true });
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 function problem(code, message) {
@@ -183,7 +184,7 @@ const server = createServer(async (request, response) => {
     if (path.startsWith('/api/')) response.setHeader('Cache-Control', 'no-store');
     if (path === '/api/publishing' && request.method === 'GET') {
       const authenticated = signedIn(request);
-      return send(response, 200, JSON.stringify({ enabled, configured: adminReady, authenticated, ...(authenticated ? await current() : {}) }));
+      return send(response, 200, JSON.stringify({ enabled, configured: adminReady, setupMessage: enabled && !adminReady ? setupMessage : undefined, authenticated, ...(authenticated ? await current() : {}) }));
     }
     if (path === '/api/admin/login' && request.method === 'POST') return await signIn(request, response);
     if (path === '/api/admin/logout' && request.method === 'POST') {
@@ -194,6 +195,7 @@ const server = createServer(async (request, response) => {
     }
     if (path === '/api/events' && request.method === 'POST') {
       if (!enabled) throw problem(403, 'Publishing is disabled on this deployment.');
+      if (!adminReady) throw problem(503, setupMessage);
       checkSameSite(request);
       if (!signedIn(request)) throw problem(401, 'Your admin session expired. Open the admin in another tab and sign in, then retry here.');
       const payload = await body(request);

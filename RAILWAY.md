@@ -9,6 +9,8 @@ Les événements publiés apparaissent immédiatement sur le domaine Railway. Le
 
 Pour créer ou modifier un événement, ouvre `/admin.html` et saisis le mot de passe défini dans `ADMIN_PASSWORD`. Modifie cette variable et redéploie pour changer le mot de passe et fermer les sessions existantes. Pour suspendre les publications, passe la variable à `false`. Les événements déjà enregistrés restent visibles.
 
+Sans volume attaché, Railway peut servir les pages publiques. L’admin suspend la publication jusqu’à ce que le volume soit disponible.
+
 ## Tester en local
 
 ```sh

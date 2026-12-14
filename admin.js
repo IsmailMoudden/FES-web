@@ -169,7 +169,7 @@ async function initializePublishing() {
       return;
     }
     if (!snapshot.configured) {
-      status.textContent = 'The site owner must set ADMIN_PASSWORD in Railway before publishing.';
+      status.textContent = snapshot.setupMessage || 'The site owner must finish configuring publication.';
       return;
     }
     editor.hidden = !snapshot.authenticated;
