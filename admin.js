@@ -7,6 +7,8 @@ const editor = document.querySelector('#admin-editor');
 const form = document.querySelector('#admin-form');
 const picker = document.querySelector('#admin-event');
 const status = document.querySelector('#admin-status');
+const saveStatus = document.querySelector('#admin-save-status');
+const saveButton = form.querySelector('button[type="submit"]');
 const logout = document.querySelector('#admin-logout');
 const fields = form.elements;
 let token;
@@ -20,7 +22,14 @@ async function request(path, method = 'GET', body, accept = 'application/vnd.git
     body: body && JSON.stringify(body)
   });
   if (!response.ok) {
-    throw new Error(`GitHub returned ${response.status}. Check token permissions or reconnect if the branch changed.`);
+    if (response.status === 401) throw new Error('GitHub rejected the token. Sign out and reset the credential with a valid token.');
+    if ([403, 404].includes(response.status) && method !== 'GET') {
+      throw new Error(`GitHub blocked publication (HTTP ${response.status}). The GitHub account and token both need write access to FES-web.`);
+    }
+    if (method === 'PATCH' && [409, 422].includes(response.status)) {
+      throw new Error('GitHub could not update main. If someone else published just now, retry with this form still open.');
+    }
+    throw new Error(`GitHub returned HTTP ${response.status}. The changes have not been confirmed.`);
   }
   return response.json();
 }
@@ -59,7 +68,10 @@ function fillForm() {
   fields.date.required = fields.namedItem('status').value === 'upcoming';
 }
 
-picker.addEventListener('change', fillForm);
+picker.addEventListener('change', () => {
+  saveStatus.textContent = '';
+  fillForm();
+});
 fields.namedItem('status').addEventListener('change', () => {
   fields.date.required = fields.namedItem('status').value === 'upcoming';
 });
@@ -154,6 +166,7 @@ logout.addEventListener('click', () => {
   form.reset();
   picker.replaceChildren();
   editor.hidden = true;
+  saveStatus.textContent = '';
   login.hidden = false;
   updateLoginMode();
   status.textContent = 'Signed out.';
@@ -238,20 +251,34 @@ async function uploadImage(file) {
   return { path: `media/events/${crypto.randomUUID()}.jpg`, mode: '100644', type: 'blob', sha: blob.sha };
 }
 
+form.addEventListener('invalid', () => {
+  const firstInvalid = form.querySelector(':invalid');
+  const label = firstInvalid?.labels?.[0]?.childNodes[0]?.textContent.trim();
+  saveStatus.textContent = label ? `Check the ${label.toLowerCase()} field before publishing.` : 'Check the required fields before publishing.';
+}, true);
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const data = new FormData(form);
   const cover = fields.cover.files[0];
   const photos = [...fields.photos.files];
   if (photos.length > 8) {
-    status.textContent = 'Choose up to eight additional photos per save.';
+    saveStatus.textContent = 'Choose up to eight additional photos per save.';
     return;
   }
-  const button = form.querySelector('button');
-  button.disabled = picker.disabled = logout.disabled = true;
-  status.textContent = 'Saving to GitHub…';
+  saveButton.disabled = picker.disabled = logout.disabled = true;
+  saveButton.textContent = 'Publishing…';
+  saveStatus.textContent = 'Saving to GitHub…';
   try {
-    const content = structuredClone(snapshot.content);
+    const latest = await loadSnapshot();
+    if (picker.value && latest.head !== snapshot.head) {
+      const before = snapshot.content.activities.find(item => eventId(item) === picker.value);
+      const current = latest.content.activities.find(item => eventId(item) === picker.value);
+      if (JSON.stringify(before) !== JSON.stringify(current)) {
+        throw new Error('This event changed on GitHub. Copy your edits before signing out, then reopen the latest version.');
+      }
+    }
+    const content = structuredClone(latest.content);
     const index = content.activities.findIndex(item => eventId(item) === picker.value);
     if (index === -1 && !cover) throw new Error('Choose a cover image for the new event.');
     const previous = content.activities[index];
@@ -276,19 +303,23 @@ form.addEventListener('submit', async event => {
     if (index === -1) content.activities.unshift(activity);
     else content.activities[index] = activity;
     const tree = await request('/git/trees', 'POST', {
-      base_tree: snapshot.tree,
+      base_tree: latest.tree,
       tree: [...images, { path: 'content.json', mode: '100644', type: 'blob', content: JSON.stringify(content, null, 2) + '\n' }]
     });
     const commit = await request('/git/commits', 'POST', {
-      message: `Update FES event: ${activity.title}`, tree: tree.sha, parents: [snapshot.head]
+      message: `Update FES event: ${activity.title}`, tree: tree.sha, parents: [latest.head]
     });
     await request('/git/refs/heads/main', 'PATCH', { sha: commit.sha, force: false });
     snapshot = { content, tree: tree.sha, head: commit.sha };
     refreshPicker(id);
-    status.textContent = 'Saved. GitHub Pages will publish this update shortly.';
+    const commitLink = document.createElement('a');
+    commitLink.href = `https://github.com/IsmailMoudden/FES-web/commit/${commit.sha}`;
+    commitLink.textContent = 'View the GitHub commit';
+    saveStatus.replaceChildren('Saved to GitHub. The public site updates after deployment. ', commitLink);
   } catch (error) {
-    status.textContent = error.message;
+    saveStatus.textContent = error.message;
   } finally {
-    button.disabled = picker.disabled = logout.disabled = false;
+    saveButton.disabled = picker.disabled = logout.disabled = false;
+    saveButton.textContent = 'Save and publish';
   }
 });
