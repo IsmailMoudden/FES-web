@@ -1,4 +1,5 @@
 import { eventId } from './event-data.js';
+import { calendarFile, mountCalendar } from './event-calendar.js';
 
 const menu = document.querySelector('.menu');
 const nav = document.querySelector('#nav');
@@ -310,6 +311,21 @@ function eventLink(activity, label) {
   return link;
 }
 
+function addToCalendar(activity) {
+  const button = element('button', 'calendar-download', 'Add to calendar');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    const url = new URL(eventLink(activity, '').href);
+    const file = new Blob([calendarFile(activity, url.href)], { type: 'text/calendar;charset=utf-8' });
+    const download = element('a', '');
+    download.href = URL.createObjectURL(file);
+    download.download = `fes-${eventId(activity)}.ics`;
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+  });
+  return button;
+}
+
 function eventDate(date) {
   const time = element('time', '', new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'long', timeZone: 'UTC'
@@ -334,6 +350,7 @@ function renderUpcoming(activities) {
     const meta = element('p', 'eyebrow');
     meta.append(date, location);
     copy.append(meta, element('h3', '', activity.title), element('p', '', activity.description), eventLink(activity, 'Event details ↗'));
+    copy.append(addToCalendar(activity));
     card.append(photo(activity.image, 'upcoming-cover'), copy);
     list.append(card);
   }
@@ -352,7 +369,9 @@ function renderEventDetail(activities) {
   const meta = element('p', 'event-detail-meta', activity.tag);
   if (activity.date) meta.append(' · ', eventDate(activity.date));
   if (activity.location) meta.append(` · ${activity.location}`);
-  detail.append(meta, photo(activity.image, 'event-detail-cover'), element('p', 'event-detail-description', activity.description));
+  detail.append(meta);
+  if (activity.date) detail.append(addToCalendar(activity));
+  detail.append(photo(activity.image, 'event-detail-cover'), element('p', 'event-detail-description', activity.description));
   if (activity.photos?.length) {
     const gallery = element('div', 'gallery-grid');
     for (const [index, src] of activity.photos.entries()) {
@@ -385,11 +404,16 @@ function renderEventGallery(activities) {
   }
 }
 
+function renderPublicCalendar(activities) {
+  mountCalendar(document.querySelector('#public-calendar'), activities);
+}
+
 const dynamicSections = [
   [activityList, 'past', renderEventArchive],
   [document.querySelector('#event-gallery-list'), 'past', renderEventGallery],
   [document.querySelector('#upcoming-list'), 'activities', renderUpcoming],
   [document.querySelector('#event-detail'), 'activities', renderEventDetail],
+  [document.querySelector('#public-calendar'), 'activities', renderPublicCalendar],
   [teamList, 'team', renderTeam],
   [alumniList, 'alumni', renderAlumni]
 ].filter(([list]) => list);

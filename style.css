@@ -449,3 +449,32 @@ nav a[aria-current="page"] { color: var(--blue); text-decoration: underline; tex
   .upcoming-card, .admin-form { grid-template-columns: minmax(0, 1fr); }
   .upcoming-cover { min-height: 0; aspect-ratio: 1.65; }
 }
+
+.event-calendar-section { padding-block: var(--section-gap); max-width: 1000px; }
+.event-calendar-section h2 { margin-bottom: 24px; }
+.admin-calendar { margin-top: 24px; }
+.admin-calendar > summary { cursor: pointer; font-size: 20px; font-weight: 650; padding-block: 12px; }
+.calendar-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; text-align: center; }
+.calendar-bar h3 { font-size: clamp(18px, 3vw, 26px); }
+.calendar-bar button, .calendar-grid button, .calendar-event button, .calendar-download, #admin-preview, .event-preview button {
+  border: 1px solid var(--line); background: var(--paper); padding: 6px 10px; min-height: 44px;
+}
+.calendar-bar button { min-width: 44px; font-size: 24px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 12px; text-align: center; }
+.calendar-weekday { font-size: 13px; color: var(--muted); }
+.calendar-grid button { display: grid; place-content: center; justify-items: center; min-width: 0; padding: 3px; gap: 2px; }
+.calendar-grid button[aria-current="date"] { border-color: var(--blue); }
+.calendar-grid button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: white; }
+.calendar-count { color: var(--navy); background: #eadbb8; border-radius: 50%; width: 18px; line-height: 18px; }
+.calendar-agenda { margin-top: 16px; padding: 16px; background: var(--ivory); }
+.calendar-agenda h4 { margin: 0 0 6px; }
+.calendar-event { display: grid; justify-items: start; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.calendar-event a { text-decoration: underline; text-underline-offset: .2em; }
+.calendar-event span { color: var(--muted); font-size: 14px; }
+.calendar-download { margin: 10px 0 0 12px; color: var(--navy); font-weight: 650; }
+.event-detail > .calendar-download { margin-left: 0; }
+.event-preview { width: min(780px, calc(100% - 28px)); max-height: 88dvh; padding: clamp(16px, 4vw, 38px); border: 1px solid var(--line); color: var(--ink); }
+.event-preview::backdrop { background: rgb(18 41 62 / .66); }
+.event-preview > form { display: flex; justify-content: end; margin-bottom: 14px; }
+.event-preview h2 { font-size: clamp(30px, 6vw, 56px); margin-block: 8px; }
+.event-preview .gallery-image { object-fit: cover; }

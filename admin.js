@@ -1,4 +1,5 @@
 import { eventId } from './event-data.js';
+import { mountCalendar } from './event-calendar.js';
 
 const api = 'https://api.github.com/repos/IsmailMoudden/FES-web';
 const login = document.querySelector('#admin-login');
@@ -40,6 +41,11 @@ function refreshPicker(selected = '') {
   ));
   picker.value = selected;
   fillForm();
+  mountCalendar(document.querySelector('#admin-calendar'), snapshot.content.activities, event => {
+    picker.value = eventId(event);
+    fillForm();
+    fields.title.focus();
+  });
 }
 
 function fillForm() {
@@ -161,6 +167,56 @@ forget.addEventListener('click', () => {
   updateLoginMode();
   status.textContent = 'Reset complete. Enter a GitHub token and choose a new password.';
   tokenInput.focus();
+});
+
+const previewDialog = document.querySelector('#preview-dialog');
+const previewBody = document.querySelector('#preview-body');
+const previewUrls = [];
+
+document.querySelector('#admin-preview').addEventListener('click', () => {
+  const existing = snapshot.content.activities.find(event => eventId(event) === picker.value);
+  const title = document.createElement('h2');
+  title.id = 'preview-heading';
+  title.textContent = fields.title.value.trim() || 'Untitled event';
+  const meta = document.createElement('p');
+  const date = fields.date.value;
+  const formattedDate = date ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+    .format(new Date(`${date}T00:00:00Z`)) : '';
+  meta.className = 'event-detail-meta';
+  meta.textContent = [fields.tag.value, formattedDate, fields.location.value, fields.namedItem('status').selectedOptions[0].textContent].filter(Boolean).join(' · ');
+  previewBody.replaceChildren(title, meta);
+
+  function previewImage(fileOrPath, className) {
+    const image = document.createElement('img');
+    if (typeof fileOrPath === 'string') image.src = fileOrPath;
+    else {
+      image.src = URL.createObjectURL(fileOrPath);
+      previewUrls.push(image.src);
+    }
+    image.className = className;
+    image.alt = '';
+    return image;
+  }
+
+  const cover = fields.cover.files[0] ?? existing?.image;
+  if (cover) previewBody.append(previewImage(cover, 'event-detail-cover'));
+  const description = document.createElement('p');
+  description.className = 'event-detail-description';
+  description.textContent = fields.description.value;
+  previewBody.append(description);
+  const photos = [...(existing?.photos ?? []), ...fields.photos.files];
+  if (photos.length) {
+    const gallery = document.createElement('div');
+    gallery.className = 'gallery-grid';
+    gallery.append(...photos.map(photo => previewImage(photo, 'gallery-image')));
+    previewBody.append(gallery);
+  }
+  previewDialog.showModal();
+});
+
+previewDialog.addEventListener('close', () => {
+  for (const url of previewUrls.splice(0)) URL.revokeObjectURL(url);
+  previewBody.replaceChildren();
 });
 
 async function uploadImage(file) {

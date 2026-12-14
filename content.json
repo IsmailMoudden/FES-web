@@ -69,24 +69,24 @@
   ],
   "team": [
     {
-      "name": "Yasmin Chaqor",
+      "name": "Serena Fares",
       "role": "President",
-      "initials": "YC",
+      "initials": "SF",
       "image": "media/serena.png",
-      "linkedin": "https://www.linkedin.com/in/yasmin-chaqor/"
+      "linkedin": "https://www.linkedin.com/in/serena-fares-5b89b4303/"
     },
     {
       "name": "Victoria Nene",
       "role": "Vice President",
       "initials": "VC",
-      "image": "media/serena.png",
+      "image": "media/team-02.webp",
       "linkedin": "https://www.linkedin.com/in/victoria-nene-3a360b267/"
     },
     {
       "name": "Erwan Fallet",
       "role": "Treasurer",
       "initials": "EF",
-      "image": "media/serena.png",
+      "image": "media/team-03.webp",
       "linkedin": "https://www.linkedin.com/in/erwanfallet/"
     },
     {

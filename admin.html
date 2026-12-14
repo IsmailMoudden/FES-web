@@ -9,9 +9,9 @@
   <title>Event admin · FES EPFL</title>
   <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5">
-  <script type="module" src="site.js?v=5"></script>
-  <script type="module" src="admin.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script type="module" src="site.js?v=6"></script>
+  <script type="module" src="admin.js?v=3"></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -42,6 +42,10 @@
     <button type="button" id="admin-forget" class="inline-link">Reset password on this browser</button>
     <p id="admin-status" role="status"></p>
     <div id="admin-editor" hidden>
+      <details class="admin-calendar" open>
+        <summary>Calendar</summary>
+        <div id="admin-calendar"></div>
+      </details>
       <div class="admin-toolbar">
         <label>Event <select id="admin-event"></select></label>
         <button type="button" id="admin-logout">Sign out</button>
@@ -56,9 +60,15 @@
         <label>Cover image <input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <label>More photos <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
         <p class="admin-wide">Choose up to eight additional photos per save. Existing gallery photos are kept.</p>
+        <button type="button" id="admin-preview">Preview event</button>
         <button class="primary-link" type="submit">Save and publish</button>
       </form>
     </div>
+    <dialog id="preview-dialog" class="event-preview" aria-labelledby="preview-heading">
+      <form method="dialog"><button type="submit">Close preview</button></form>
+      <p class="eyebrow">Preview · unpublished changes</p>
+      <div id="preview-body"></div>
+    </dialog>
   </main>
 
   <footer class="frame footer">
