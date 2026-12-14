@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Event details and photos from the Financial Engineers Society.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fdfdfd">
+  <title>Event admin · FES EPFL</title>
+  <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script type="module" src="site.js?v=5"></script>
+  <script type="module" src="admin.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="header">
+    <div class="frame header-row">
+      <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+      <button class="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+      <nav id="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="master.html">The Master’s</a>
+        <a href="events.html">Events</a>
+        <a href="community.html">Community</a>
+        <a href="partners.html">Partners</a>
+        <a class="nav-contact" href="contact.html">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="frame page-intro admin">
+    <h1>Event admin</h1>
+    <p>Use a fine-grained GitHub token with Contents read and write access to FES-web as your password.</p>
+    <form id="admin-login" class="admin-form">
+      <label>GitHub access token <input name="token" type="password" required autocomplete="off"></label>
+      <button class="primary-link" type="submit">Connect to GitHub</button>
+    </form>
+    <p id="admin-status" role="status"></p>
+    <div id="admin-editor" hidden>
+      <div class="admin-toolbar">
+        <label>Event <select id="admin-event"></select></label>
+        <button type="button" id="admin-logout">Sign out</button>
+      </div>
+      <form id="admin-form" class="admin-form">
+        <label>Title <input name="title" required maxlength="140"></label>
+        <label>Date <input name="date" type="date"></label>
+        <label>Location <input name="location" maxlength="160"></label>
+        <label>Category <select name="tag"><option>Professional</option><option>Workshop</option><option>Education</option><option>Social</option><option>Events</option></select></label>
+        <label>Status <select name="status"><option value="upcoming">Upcoming</option><option value="completed">Completed</option></select></label>
+        <label class="admin-wide">Description or recap <textarea name="description" rows="4" required maxlength="2500"></textarea></label>
+        <label>Cover image <input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label>More photos <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+        <p class="admin-wide">Choose up to eight additional photos per save. Existing gallery photos are kept.</p>
+        <button class="primary-link" type="submit">Save and publish</button>
+      </form>
+    </div>
+  </main>
+
+  <footer class="frame footer">
+    <a class="brand" href="index.html" aria-label="FES EPFL home">FES<span>EPFL</span></a>
+    <a href="https://www.linkedin.com/company/epfl-financial-engineers-society/">LinkedIn <span aria-hidden="true">↗</span></a>
+    <a href="#">Back to top <span aria-hidden="true">↑</span></a>
+  </footer>
+</body>
+</html>

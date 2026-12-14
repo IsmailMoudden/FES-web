@@ -23,3 +23,12 @@ Ouvrir `http://localhost:3000/`. Pour déployer, servir le contenu du dépôt co
 [media/master-illustration.webp](media/master-illustration.webp) a été créée avec l’outil de génération d’images intégré.
 
 > Create one 3:2 landscape editorial illustration for an institutional Swiss university financial engineering student site. Isometric folded ivory paper surfaces, an engraved deep navy probability curve and slim muted gold contours converge like Alpine topography. Fine printmaking grain, crisp lines, restrained modern Swiss editorial look. Cream paper background, dark navy #12293E and muted gold #BB9A55 palette. No text, no logos, no numerals, no axis labels, no stock finance icons. Full bleed, generous negative space and a balanced composition.
+
+## Administration des événements sur GitHub Pages
+
+1. Avec un compte disposant d’un accès en écriture au dépôt FES-web, créez un [jeton GitHub à granularité fine](https://github.com/settings/personal-access-tokens/new). Sélectionnez uniquement `IsmailMoudden/FES-web`, accordez **Contents → Read and write** et définissez une expiration.
+2. Ouvrez [Event admin](https://ismailmoudden.github.io/FES-web/admin.html). Saisissez le jeton dans le champ masqué. GitHub vérifie les droits lors des écritures et le jeton reste en mémoire jusqu’à la déconnexion ou la fermeture de la page.
+3. Choisissez **New event**, ajoutez une date et une couverture, laissez le statut **Upcoming** et cliquez sur **Save and publish**.
+4. Après l’événement, sélectionnez-le, choisissez **Completed**, ajoutez le résumé et les photos, puis publiez. L’événement quitte la section à venir et rejoint les archives. Les photos figurent sur sa page dédiée.
+
+Chaque sauvegarde publie un commit sur `main` avec les données et les images. GitHub Pages redéploie ensuite le site. Si une autre modification est arrivée sur `main` entre-temps, reconnectez-vous pour recharger la version la plus récente avant de refaire la sauvegarde. Révoquez un jeton depuis les paramètres GitHub et générez-en un nouveau si nécessaire.

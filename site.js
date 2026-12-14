@@ -1,3 +1,5 @@
+import { eventId } from './event-data.js';
+
 const menu = document.querySelector('.menu');
 const nav = document.querySelector('#nav');
 const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
@@ -65,7 +67,7 @@ const revealObserver = new IntersectionObserver(entries => {
   }
 }, { threshold: .12 });
 
-const revealTargets = '.hero-intro, .home-feature-layout > div, main h2, .society-paths, .archive-figure, .industry, .pathway-list, .committee-figure, .team-member, .alumni-row, .contact-options, .route-grid, .master-stats, .faq-list, .editorial-media, .credit-figure, .gallery-card';
+const revealTargets = '.upcoming-card, .hero-intro, .home-feature-layout > div, main h2, .society-paths, .archive-figure, .industry, .pathway-list, .committee-figure, .team-member, .alumni-row, .contact-options, .route-grid, .master-stats, .faq-list, .editorial-media, .credit-figure, .gallery-card';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -190,6 +192,7 @@ function renderEventArchive(activities) {
   function renderActivities() {
     matching = activities.filter(activity => filter === 'all' || categories[activity.tag] === filter);
     const visible = expanded ? matching : matching.slice(0, pageSize);
+    archiveFigure.hidden = visible.length === 0;
     if (!visible.includes(selected)) selected = visible[0];
     const rows = visible.map((activity, index) => {
       const entry = element('article', 'event-entry');
@@ -205,7 +208,7 @@ function renderEventArchive(activities) {
       button.setAttribute('aria-controls', details.id);
       button.append(label, symbol);
       title.append(button);
-      details.append(element('p', '', activity.description), photo(activity.image, 'event-photo'));
+      details.append(element('p', '', activity.description), photo(activity.image, 'event-photo'), eventLink(activity, 'View event ↗'));
       entry.append(title, details);
       return { activity, entry, button, symbol, details };
     });
@@ -261,7 +264,7 @@ function renderTeam(team) {
   const teamFilters = document.querySelector('.team-filters');
   const teamStatus = document.querySelector('#team-status');
   const teamGroups = new Map([
-    ['Leadership', ['President', 'Vice President', 'Treasurer']],
+    ['Executive Committee', ['President', 'Vice President', 'Treasurer']],
     ['Events', ['Head of Academic Events', 'Head of Non-Academic Events']],
     ['Partnerships', ['Head of Partnerships']],
     ['Communications', ['Head of Communications']]
@@ -301,6 +304,69 @@ function renderAlumni(alumni) {
   }
 }
 
+function eventLink(activity, label) {
+  const link = element('a', 'inline-link', label);
+  link.href = `event.html?id=${encodeURIComponent(eventId(activity))}`;
+  return link;
+}
+
+function eventDate(date) {
+  const time = element('time', '', new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'long', timeZone: 'UTC'
+  }).format(new Date(`${date}T00:00:00Z`)));
+  time.dateTime = date;
+  return time;
+}
+
+function renderUpcoming(activities) {
+  const list = document.querySelector('#upcoming-list');
+  const upcoming = activities.filter(event => event.status === 'upcoming')
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!upcoming.length) {
+    list.append(element('p', 'upcoming-empty', 'New events will be announced here.'));
+    return;
+  }
+  for (const activity of upcoming.slice(0, Number(list.dataset.limit) || upcoming.length)) {
+    const card = element('article', 'upcoming-card');
+    const copy = element('div', 'upcoming-copy');
+    const date = eventDate(activity.date);
+    const location = activity.location ? ` · ${activity.location}` : '';
+    const meta = element('p', 'eyebrow');
+    meta.append(date, location);
+    copy.append(meta, element('h3', '', activity.title), element('p', '', activity.description), eventLink(activity, 'Event details ↗'));
+    card.append(photo(activity.image, 'upcoming-cover'), copy);
+    list.append(card);
+  }
+}
+
+function renderEventDetail(activities) {
+  const detail = document.querySelector('#event-detail');
+  const id = new URLSearchParams(window.location.search).get('id');
+  const activity = activities.find(event => eventId(event) === id);
+  if (!activity) {
+    detail.querySelector('h1').textContent = 'Event not found';
+    return;
+  }
+  document.title = `${activity.title} · FES EPFL`;
+  detail.querySelector('h1').textContent = activity.title;
+  const meta = element('p', 'event-detail-meta', activity.tag);
+  if (activity.date) meta.append(' · ', eventDate(activity.date));
+  if (activity.location) meta.append(` · ${activity.location}`);
+  detail.append(meta, photo(activity.image, 'event-detail-cover'), element('p', 'event-detail-description', activity.description));
+  if (activity.photos?.length) {
+    const gallery = element('div', 'gallery-grid');
+    for (const [index, src] of activity.photos.entries()) {
+      const link = element('a', 'gallery-image');
+      const image = photo(src, '');
+      image.alt = `${activity.title}, photo ${index + 1}`;
+      link.href = src;
+      link.append(image);
+      gallery.append(link);
+    }
+    detail.append(element('h2', '', 'Event photos'), gallery);
+  }
+}
+
 function renderEventGallery(activities) {
   const gallery = document.querySelector('#event-gallery-list');
   for (const activity of activities) {
@@ -311,7 +377,8 @@ function renderEventGallery(activities) {
     details.append(
       element('p', 'event-category', activity.tag),
       element('h3', '', activity.title),
-      element('p', 'gallery-summary', activity.description)
+      element('p', 'gallery-summary', activity.description),
+      eventLink(activity, 'View event ↗')
     );
     card.append(picture, details);
     gallery.append(card);
@@ -319,17 +386,20 @@ function renderEventGallery(activities) {
 }
 
 const dynamicSections = [
-  [activityList, 'activities', renderEventArchive],
-  [document.querySelector('#event-gallery-list'), 'activities', renderEventGallery],
+  [activityList, 'past', renderEventArchive],
+  [document.querySelector('#event-gallery-list'), 'past', renderEventGallery],
+  [document.querySelector('#upcoming-list'), 'activities', renderUpcoming],
+  [document.querySelector('#event-detail'), 'activities', renderEventDetail],
   [teamList, 'team', renderTeam],
   [alumniList, 'alumni', renderAlumni]
 ].filter(([list]) => list);
 
 if (dynamicSections.length) {
   try {
-    const response = await fetch(new URL('./content.json', import.meta.url));
+    const response = await fetch(new URL('./content.json', import.meta.url), { cache: 'no-cache' });
     if (!response.ok) throw new Error(`Content unavailable (${response.status})`);
     const content = await response.json();
+    content.past = content.activities.filter(event => event.status !== 'upcoming');
     for (const [, key, render] of dynamicSections) render(content[key]);
   } catch (error) {
     for (const button of filters) button.disabled = true;
