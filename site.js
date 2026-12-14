@@ -1,6 +1,6 @@
 import { fillEventDescription } from './event-description.js?v=2';
-import { eventId } from './event-data.js';
-import { calendarFile, mountCalendar } from './event-calendar.js';
+import { eventId, isUpcoming, swissToday } from './event-data.js?v=2';
+import { calendarFile, mountCalendar } from './event-calendar.js?v=2';
 
 const menu = document.querySelector('.menu');
 const nav = document.querySelector('#nav');
@@ -337,7 +337,8 @@ function eventDate(date) {
 
 function renderUpcoming(activities) {
   const list = document.querySelector('#upcoming-list');
-  const upcoming = activities.filter(event => event.status === 'upcoming')
+  const today = swissToday();
+  const upcoming = activities.filter(event => isUpcoming(event, today))
     .sort((a, b) => a.date.localeCompare(b.date));
   if (!upcoming.length) {
     list.append(element('p', 'upcoming-empty', 'New events will be announced here.'));
@@ -426,7 +427,9 @@ if (dynamicSections.length) {
     const response = await fetch(new URL('./content.json', import.meta.url), { cache: 'no-cache' });
     if (!response.ok) throw new Error(`Content unavailable (${response.status})`);
     const content = await response.json();
-    content.past = content.activities.filter(event => event.status !== 'upcoming');
+    const today = swissToday();
+    content.past = content.activities.filter(event => !isUpcoming(event, today))
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     for (const [, key, render] of dynamicSections) render(content[key]);
   } catch (error) {
     for (const button of filters) button.disabled = true;

@@ -1,6 +1,6 @@
 import { cleanEventMarkup, fillEventDescription, markdownToEventMarkup, safeEventLink } from './event-description.js?v=2';
-import { eventId } from './event-data.js';
-import { mountCalendar } from './event-calendar.js';
+import { eventId, isUpcoming, swissToday } from './event-data.js?v=2';
+import { mountCalendar } from './event-calendar.js?v=2';
 
 const editor = document.querySelector('#admin-editor');
 const login = document.querySelector('#admin-login');
@@ -20,8 +20,9 @@ function refreshPicker(selected = '') {
   upcoming.label = 'Upcoming events';
   const past = document.createElement('optgroup');
   past.label = 'Past events';
+  const today = swissToday();
   for (const event of snapshot.content.activities) {
-    const group = event.status === 'upcoming' ? upcoming : past;
+    const group = isUpcoming(event, today) ? upcoming : past;
     group.append(new Option(event.title, eventId(event)));
   }
   picker.replaceChildren(new Option('New event', ''), ...[upcoming, past].filter(group => group.children.length));
@@ -38,13 +39,13 @@ function refreshPicker(selected = '') {
 function fillForm() {
   const event = snapshot.content.activities.find(item => eventId(item) === picker.value);
   form.reset();
-  for (const key of ['title', 'date', 'location', 'tag', 'status']) {
+  for (const key of ['title', 'date', 'location', 'tag']) {
     if (event?.[key]) fields.namedItem(key).value = event[key];
   }
-  if (event && !event.status) fields.namedItem('status').value = 'completed';
   deleteButton.hidden = !event;
   fields.cover.required = !event;
-  fields.date.required = fields.namedItem('status').value === 'upcoming';
+  fields.date.required = !event || Boolean(event.date);
+  updateDateStatus();
   fillEventDescription(descriptionEditor, event ?? {});
   clearPreviewFiles();
   renderPreview(livePreview);
@@ -54,9 +55,13 @@ picker.addEventListener('change', () => {
   saveStatus.textContent = '';
   fillForm();
 });
-fields.namedItem('status').addEventListener('change', () => {
-  fields.date.required = fields.namedItem('status').value === 'upcoming';
-});
+function updateDateStatus() {
+  const date = fields.date.value;
+  document.querySelector('#event-date-status').textContent = date
+    ? (isUpcoming({ date }) ? 'Upcoming' : 'Past event') + ' · set automatically from the date.'
+    : 'Events without a date stay in the archives.';
+}
+fields.date.addEventListener('input', updateDateStatus);
 
 const toolbar = document.querySelector('.description-toolbar');
 const previewDialog = document.querySelector('#preview-dialog');
@@ -259,7 +264,8 @@ form.addEventListener('submit', async event => {
   saveStatus.textContent = 'Saving event…';
   try {
     const payload = { revision: snapshot.revision, id: picker.value, description, richDescription: formatted.innerHTML };
-    for (const key of ['title', 'date', 'location', 'tag', 'status']) payload[key] = data.get(key).trim();
+    for (const key of ['title', 'date', 'location', 'tag']) payload[key] = data.get(key).trim();
+    payload.status = isUpcoming(payload) ? 'upcoming' : 'completed';
     if (cover) payload.cover = await encodeImage(cover);
     payload.photos = [];
     for (const file of photos) payload.photos.push(await encodeImage(file));

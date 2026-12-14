@@ -1,4 +1,4 @@
-import { eventId } from './event-data.js';
+import { eventId, isUpcoming, swissToday } from './event-data.js?v=2';
 
 const dateLabel = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -26,7 +26,7 @@ export function mountCalendar(container, events, editEvent) {
     byDate.get(event.date).push(event);
   }
 
-  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich', dateStyle: 'short' }).format(new Date());
+  const today = swissToday();
   const firstUpcoming = [...byDate.keys()].sort().find(date => date >= today);
   let selected = firstUpcoming ?? today;
   let month = new Date(`${selected.slice(0, 7)}-01T00:00:00Z`);
@@ -55,7 +55,7 @@ export function mountCalendar(container, events, editEvent) {
       if (editEvent) link.addEventListener('click', () => editEvent(event));
       else link.href = `event.html?id=${encodeURIComponent(eventId(event))}`;
       const row = node('div', '', 'calendar-event');
-      row.append(link, node('span', [event.status === 'upcoming' ? 'Upcoming' : 'Completed', event.location].filter(Boolean).join(' · ')));
+      row.append(link, node('span', [isUpcoming(event, today) ? 'Upcoming' : 'Past event', event.location].filter(Boolean).join(' · ')));
       agenda.append(row);
     }
   }

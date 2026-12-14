@@ -10,8 +10,8 @@
   <link rel="icon" href="media/favicon-2.png" type="image/png">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=10">
-  <script type="module" src="site.js?v=6"></script>
-  <script type="module" src="admin.js?v=11"></script>
+  <script type="module" src="site.js?v=9"></script>
+  <script type="module" src="admin.js?v=12"></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -48,10 +48,10 @@
       </div>
       <form id="admin-form" class="admin-form">
         <label>Title <input name="title" required maxlength="140"></label>
-        <label>Date <input name="date" type="date"></label>
+        <label>Date <input name="date" type="date" aria-describedby="event-date-status"></label>
         <label>Location <input name="location" maxlength="160"></label>
         <label>Category <select name="tag"><option>Professional</option><option>Workshop</option><option>Education</option><option>Social</option><option>Events</option></select></label>
-        <label>Status <select name="status"><option value="upcoming">Upcoming</option><option value="completed">Completed</option></select></label>
+        <p id="event-date-status"></p>
         <div class="admin-wide">
           <p id="description-label"><strong>Description or recap</strong></p>
           <div class="description-toolbar" role="group" aria-label="Text formatting">
