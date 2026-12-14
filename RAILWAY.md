@@ -2,7 +2,7 @@
 
 1. Crée un service Railway à partir du dépôt GitHub `IsmailMoudden/FES-web`, branche `main`.
 2. Attache un volume au service et monte-le sur `/data`. Railway fournit automatiquement `RAILWAY_VOLUME_MOUNT_PATH`.
-3. Dans **Variables**, règle `PUBLIC_PUBLISH=true` et ajoute `ADMIN_PASSWORD` avec ton mot de passe (au moins 12 caractères). Le service démarre via `npm start` et écoute le port fourni par Railway.
+3. Dans **Variables**, règle `PUBLIC_PUBLISH=true` et ajoute `ADMIN_PASSWORD` avec ton mot de passe. Le service démarre via `npm start` et écoute le port fourni par Railway.
 4. Génère un domaine public dans **Networking**, puis ouvre `/admin.html` sur ce domaine.
 
 Les événements publiés apparaissent immédiatement sur le domaine Railway. Les photos et les événements sont stockés sur le volume. Au premier démarrage, le site reprend les événements historiques de `content.json`. GitHub Pages affiche sa propre version du site. L’éditeur et les événements publiés depuis celui-ci se trouvent sur le domaine Railway.

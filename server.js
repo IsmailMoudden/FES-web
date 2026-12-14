@@ -15,8 +15,8 @@ const secureCookie = Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
 const needsVolume = secureCookie && !volume;
 const adminPassword = process.env.ADMIN_PASSWORD ?? '';
 const setupMessage = needsVolume ? 'Attach a Railway volume to this service at /data, then redeploy.'
-  : 'Set ADMIN_PASSWORD to at least 12 characters to enable the admin.';
-const adminReady = enabled && !needsVolume && adminPassword.length >= 12;
+  : 'The running service has no ADMIN_PASSWORD. Set it in Railway Variables and deploy the change.';
+const adminReady = enabled && !needsVolume && adminPassword.trim().length > 0;
 if (enabled && needsVolume) console.warn(`Publishing paused. ${setupMessage}`);
 const cookieName = secureCookie ? '__Host-fes-admin' : 'fes-admin';
 const sessionLifetime = 8 * 60 * 60;
