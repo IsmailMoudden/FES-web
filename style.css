@@ -139,8 +139,8 @@ nav { display: flex; align-items: center; gap: clamp(20px, 3vw, 48px); font-size
 .contact-options a:last-of-type { border-bottom: 1px solid var(--line); }
 .contact-options p { font-size: 14px; }
 .footer { min-height: 98px; flex-wrap: wrap; gap: 10px 24px; padding-block: 22px 14px; font-size: 14px; }
-.footer-credit { flex: 0 0 100%; color: var(--muted); text-align: end; font-size: 12px; }
-.footer-credit a { display: inline-grid; width: 26px; height: 26px; place-items: center; vertical-align: middle; }
+.footer-credit { display: flex; flex: 0 0 100%; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: 12px; line-height: 1.2; }
+.footer-credit a { display: inline-grid; width: 26px; height: 26px; place-items: center; }
 .footer-credit svg { width: 14px; height: 14px; }
 
 @media (max-width: 1000px) {
