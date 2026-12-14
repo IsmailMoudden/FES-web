@@ -1,3 +1,4 @@
+import { fillEventDescription } from './event-description.js';
 import { eventId } from './event-data.js';
 import { calendarFile, mountCalendar } from './event-calendar.js';
 
@@ -371,7 +372,9 @@ function renderEventDetail(activities) {
   if (activity.location) meta.append(` · ${activity.location}`);
   detail.append(meta);
   if (activity.date) detail.append(addToCalendar(activity));
-  detail.append(photo(activity.image, 'event-detail-cover'), element('p', 'event-detail-description', activity.description));
+  const description = element('div', 'event-detail-description event-description');
+  fillEventDescription(description, activity);
+  detail.append(photo(activity.image, 'event-detail-cover'), description);
   if (activity.photos?.length) {
     const gallery = element('div', 'gallery-grid');
     for (const [index, src] of activity.photos.entries()) {

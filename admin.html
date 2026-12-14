@@ -9,9 +9,9 @@
   <title>Event admin · FES EPFL</title>
   <link rel="icon" href="media/favicon-2.png" type="image/png">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script type="module" src="site.js?v=6"></script>
-  <script type="module" src="admin.js?v=9"></script>
+  <script type="module" src="admin.js?v=10"></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -52,7 +52,20 @@
         <label>Location <input name="location" maxlength="160"></label>
         <label>Category <select name="tag"><option>Professional</option><option>Workshop</option><option>Education</option><option>Social</option><option>Events</option></select></label>
         <label>Status <select name="status"><option value="upcoming">Upcoming</option><option value="completed">Completed</option></select></label>
-        <label class="admin-wide">Description or recap <textarea name="description" rows="4" required maxlength="2500"></textarea></label>
+        <div class="admin-wide">
+          <p id="description-label"><strong>Description or recap</strong></p>
+          <div class="description-toolbar" role="group" aria-label="Text formatting">
+            <button type="button" data-command="formatBlock" data-value="p">Paragraph</button>
+            <button type="button" data-command="formatBlock" data-value="h2">Heading</button>
+            <button type="button" data-command="bold"><strong>Bold</strong></button>
+            <button type="button" data-command="italic"><em>Italic</em></button>
+            <button type="button" data-command="insertUnorderedList">Bullets</button>
+            <button type="button" data-command="insertOrderedList">Numbered list</button>
+            <button type="button" data-command="createLink">Link</button>
+            <button type="button" data-command="unlink">Remove link</button>
+          </div>
+          <div id="description-editor" class="event-description" contenteditable="true" role="textbox" aria-multiline="true" aria-required="true" aria-labelledby="description-label"></div>
+        </div>
         <label>Cover image <input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <label>More photos <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
         <p class="admin-wide">Choose up to eight additional photos per save. Existing gallery photos are kept.</p>
@@ -61,6 +74,10 @@
         <button type="button" id="admin-delete" class="inline-link" hidden>Delete event</button>
         <p id="admin-save-status" class="admin-wide" role="status"></p>
       </form>
+      <section class="live-event-preview" aria-labelledby="live-preview-label">
+        <p id="live-preview-label" class="eyebrow">Live preview</p>
+        <div id="live-preview-body"></div>
+      </section>
     </div>
     <dialog id="preview-dialog" class="event-preview" aria-labelledby="preview-heading">
       <form method="dialog"><button type="submit">Close preview</button></form>

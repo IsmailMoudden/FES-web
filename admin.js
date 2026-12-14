@@ -1,3 +1,4 @@
+import { cleanEventMarkup, fillEventDescription, safeEventLink } from './event-description.js';
 import { eventId } from './event-data.js';
 import { mountCalendar } from './event-calendar.js';
 
@@ -11,6 +12,7 @@ const saveStatus = document.querySelector('#admin-save-status');
 const saveButton = form.querySelector('button[type="submit"]');
 const deleteButton = document.querySelector('#admin-delete');
 const fields = form.elements;
+const descriptionEditor = document.querySelector('#description-editor');
 let snapshot;
 
 function refreshPicker(selected = '') {
@@ -36,13 +38,16 @@ function refreshPicker(selected = '') {
 function fillForm() {
   const event = snapshot.content.activities.find(item => eventId(item) === picker.value);
   form.reset();
-  for (const key of ['title', 'date', 'location', 'tag', 'status', 'description']) {
+  for (const key of ['title', 'date', 'location', 'tag', 'status']) {
     if (event?.[key]) fields.namedItem(key).value = event[key];
   }
   if (event && !event.status) fields.namedItem('status').value = 'completed';
   deleteButton.hidden = !event;
   fields.cover.required = !event;
   fields.date.required = fields.namedItem('status').value === 'upcoming';
+  fillEventDescription(descriptionEditor, event ?? {});
+  clearPreviewFiles();
+  renderPreview(livePreview);
 }
 
 picker.addEventListener('change', () => {
@@ -53,29 +58,84 @@ fields.namedItem('status').addEventListener('change', () => {
   fields.date.required = fields.namedItem('status').value === 'upcoming';
 });
 
+const toolbar = document.querySelector('.description-toolbar');
 const previewDialog = document.querySelector('#preview-dialog');
 const previewBody = document.querySelector('#preview-body');
-const previewUrls = [];
+const livePreview = document.querySelector('#live-preview-body');
+const previewFiles = new Map();
+let editorSelection;
 
-document.querySelector('#admin-preview').addEventListener('click', () => {
+function clearPreviewFiles() {
+  for (const url of previewFiles.values()) URL.revokeObjectURL(url);
+  previewFiles.clear();
+}
+
+function rememberSelection() {
+  const selection = window.getSelection();
+  if (selection.rangeCount && descriptionEditor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+    editorSelection = selection.getRangeAt(0).cloneRange();
+  }
+}
+document.addEventListener('selectionchange', rememberSelection);
+toolbar.addEventListener('mousedown', event => {
+  if (event.target.closest('button')) event.preventDefault();
+});
+toolbar.addEventListener('click', event => {
+  const button = event.target.closest('[data-command]');
+  if (!button) return;
+  const command = button.dataset.command;
+  let value = button.dataset.value ?? null;
+  if (command === 'createLink') {
+    const url = window.prompt('Link address (https:// or mailto:)');
+    if (url === null) return;
+    value = safeEventLink(url);
+    if (!value) {
+      saveStatus.textContent = 'Enter a valid web or email link.';
+      return;
+    }
+  }
+  descriptionEditor.focus();
+  if (editorSelection && descriptionEditor.contains(editorSelection.commonAncestorContainer)) {
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(editorSelection);
+  }
+  if (command === 'createLink' && window.getSelection().isCollapsed) {
+    const link = document.createElement('a');
+    link.href = value;
+    link.textContent = value;
+    document.execCommand('insertHTML', false, link.outerHTML);
+  } else {
+    document.execCommand(command, false, value);
+  }
+  rememberSelection();
+  renderPreview(livePreview);
+});
+descriptionEditor.addEventListener('paste', event => {
+  event.preventDefault();
+  document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+});
+descriptionEditor.addEventListener('drop', event => event.preventDefault());
+
+function renderPreview(target) {
   const existing = snapshot.content.activities.find(event => eventId(event) === picker.value);
   const title = document.createElement('h2');
-  title.id = 'preview-heading';
+  if (target === previewBody) title.id = 'preview-heading';
   title.textContent = fields.title.value.trim() || 'Untitled event';
   const meta = document.createElement('p');
   const date = fields.date.value;
   const formattedDate = date ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
     .format(new Date(`${date}T00:00:00Z`)) : '';
   meta.className = 'event-detail-meta';
-  meta.textContent = [fields.tag.value, formattedDate, fields.location.value, fields.namedItem('status').selectedOptions[0].textContent].filter(Boolean).join(' · ');
-  previewBody.replaceChildren(title, meta);
+  meta.textContent = [fields.tag.value, formattedDate, fields.location.value].filter(Boolean).join(' · ');
+  target.replaceChildren(title, meta);
 
   function previewImage(fileOrPath, className) {
     const image = document.createElement('img');
     if (typeof fileOrPath === 'string') image.src = fileOrPath;
     else {
-      image.src = URL.createObjectURL(fileOrPath);
-      previewUrls.push(image.src);
+      if (!previewFiles.has(fileOrPath)) previewFiles.set(fileOrPath, URL.createObjectURL(fileOrPath));
+      image.src = previewFiles.get(fileOrPath);
     }
     image.className = className;
     image.alt = '';
@@ -83,25 +143,29 @@ document.querySelector('#admin-preview').addEventListener('click', () => {
   }
 
   const cover = fields.cover.files[0] ?? existing?.image;
-  if (cover) previewBody.append(previewImage(cover, 'event-detail-cover'));
-  const description = document.createElement('p');
-  description.className = 'event-detail-description';
-  description.textContent = fields.description.value;
-  previewBody.append(description);
+  if (cover) target.append(previewImage(cover, 'event-detail-cover'));
+  const description = document.createElement('div');
+  description.className = 'event-detail-description event-description';
+  description.append(cleanEventMarkup(descriptionEditor.innerHTML));
+  target.append(description);
   const photos = [...(existing?.photos ?? []), ...fields.photos.files];
   if (photos.length) {
     const gallery = document.createElement('div');
     gallery.className = 'gallery-grid';
     gallery.append(...photos.map(photo => previewImage(photo, 'gallery-image')));
-    previewBody.append(gallery);
+    target.append(gallery);
   }
+}
+
+form.addEventListener('input', event => {
+  if (event.target.type === 'file') clearPreviewFiles();
+  renderPreview(livePreview);
+});
+document.querySelector('#admin-preview').addEventListener('click', () => {
+  renderPreview(previewBody);
   previewDialog.showModal();
 });
-
-previewDialog.addEventListener('close', () => {
-  for (const url of previewUrls.splice(0)) URL.revokeObjectURL(url);
-  previewBody.replaceChildren();
-});
+previewDialog.addEventListener('close', () => previewBody.replaceChildren());
 
 async function encodeImage(file) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 15 * 1024 * 1024) {
@@ -128,6 +192,14 @@ form.addEventListener('invalid', () => {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
+  const description = descriptionEditor.innerText.trim();
+  if (!description || description.length > 2500) {
+    saveStatus.textContent = 'Enter a description of up to 2,500 characters.';
+    descriptionEditor.focus();
+    return;
+  }
+  const formatted = document.createElement('div');
+  formatted.append(cleanEventMarkup(descriptionEditor.innerHTML));
   const data = new FormData(form);
   const cover = fields.cover.files[0];
   const photos = [...fields.photos.files];
@@ -139,8 +211,8 @@ form.addEventListener('submit', async event => {
   saveButton.textContent = 'Publishing…';
   saveStatus.textContent = 'Saving event…';
   try {
-    const payload = { revision: snapshot.revision, id: picker.value };
-    for (const key of ['title', 'date', 'location', 'tag', 'status', 'description']) payload[key] = data.get(key).trim();
+    const payload = { revision: snapshot.revision, id: picker.value, description, richDescription: formatted.innerHTML };
+    for (const key of ['title', 'date', 'location', 'tag', 'status']) payload[key] = data.get(key).trim();
     if (cover) payload.cover = await encodeImage(cover);
     payload.photos = [];
     for (const file of photos) payload.photos.push(await encodeImage(file));
@@ -240,7 +312,10 @@ logout.addEventListener('click', async () => {
     const response = await fetch('api/admin/logout', { method: 'POST' });
     if (!response.ok) throw new Error('Could not sign out. Try again.');
     editor.hidden = true;
+    clearPreviewFiles();
     form.reset();
+    descriptionEditor.replaceChildren();
+    livePreview.replaceChildren();
     await initializePublishing();
     login.elements.password.focus();
   } catch (error) {

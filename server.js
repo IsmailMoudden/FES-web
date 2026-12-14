@@ -145,6 +145,14 @@ async function publish(payload) {
     if (typeof payload[key] !== 'string' || payload[key].length > max) throw problem(400, `Check the ${key} field.`);
     event[key] = payload[key].trim();
   }
+  if (payload.richDescription !== undefined) {
+    if (typeof payload.richDescription !== 'string' || payload.richDescription.length > 20000) {
+      throw problem(400, 'The formatted description is too long.');
+    }
+    event.richDescription = payload.richDescription;
+  } else if (previous?.description !== event.description) {
+    delete event.richDescription;
+  }
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(event.date) &&
     !Number.isNaN(Date.parse(event.date)) && new Date(event.date).toISOString().slice(0, 10) === event.date;
   if (!event.title || !event.description || !['Professional', 'Workshop', 'Education', 'Social', 'Events'].includes(event.tag) ||
@@ -223,7 +231,7 @@ const server = createServer(async (request, response) => {
     if (path === '/content.json') return send(response, 200, request.method === 'HEAD' ? undefined : JSON.stringify((await current()).content));
     const file = path === '/' ? '/index.html' : path;
     const isUpload = /^\/media\/uploads\/[a-f0-9-]+\.jpg$/.test(file);
-    const isStatic = /^\/(?:index|events?|admin|master|community|partners|contact)\.html$|^\/(?:style\.css|(?:site|admin|event-calendar|event-data)\.js)$|^\/(?:media|fonts)\/[a-z0-9_-]+\.(?:svg|png|webp|woff2)$/i.test(file);
+    const isStatic = /^\/(?:index|events?|admin|master|community|partners|contact)\.html$|^\/(?:style\.css|(?:site|admin|event-calendar|event-data|event-description)\.js)$|^\/(?:media|fonts)\/[a-z0-9_-]+\.(?:svg|png|webp|woff2)$/i.test(file);
     if (!isUpload && !isStatic) throw problem(404, 'Not found.');
     const target = isUpload ? resolve(uploads, file.split('/').pop()) : resolve(root, `.${file}`);
     const content = await readFile(target);
